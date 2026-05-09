@@ -1,28 +1,34 @@
-# WordPress Service (Nginx + PHP-FPM)
+# WordPress Docker Setup
 
-This folder contains the Dockerfile and configuration files for the WordPress application.
+This project runs WordPress inside a Docker container using **Nginx**, **PHP-FPM**, and **Supervisor**.
 
-## Contents
-- **Dockerfile**: Builds a WordPress 6.9 container based on the official `wordpress:6.9-php8.2-fpm` image, with Nginx and Supervisor added.
-- **wp-config.php**: Custom configuration file that uses environment variables for database connection.
-- **nginx.conf**: Nginx site configuration for WordPress.
-- **supervisord.conf**: Supervisor configuration to run both Nginx and PHP-FPM.
-- **README.md**: Documentation for setup and usage.
+The WordPress container runs on a dedicated Proxmox VM and connects to a MariaDB container running on a separate Proxmox VM through the private VLAN.
 
-## Build and Run
+TLS/HTTPS can be handled outside the container using Kubernetes Ingress, a reverse proxy, or host-level Certbot.
 
-From inside the `app/docker/` directory:
+----------------------------------------------------------------------------------------
 
-```bash
-# Build the image
-docker build -t my-wordpress-nginx .
+## Requirements
 
-# Run the container
-docker run -d \
-  --name wordpress \
-  -e WORDPRESS_DB_HOST=192.168.100.11:3306 \
-  -e WORDPRESS_DB_USER=wpuser \
-  -e WORDPRESS_DB_PASSWORD=wppass \
-  -e WORDPRESS_DB_NAME=wordpress \
-  -p 8080:80 \
-  my-wordpress-nginx
+- Docker installed on the WordPress VM
+- Public IP: `51.158.200.91`
+- Domain pointing to the WordPress server, for example `wp.cloud-ip.cc`
+- MariaDB running on the database VM
+- Private VLAN connectivity between both VMs
+
+----------------------------------------------------------------------------------------
+
+## Architecture
+
+```text
+Public internet
+    |
+    | 51.158.200.91
+    v
+WordPress VM / k8s-worker-wordpress
+Private IP: 192.168.100.12
+    |
+    | connects to MariaDB on 192.168.100.11:3306
+    v
+MariaDB VM
+Private IP: 192.168.100.11

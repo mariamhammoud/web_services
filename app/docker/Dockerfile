@@ -1,26 +1,26 @@
-# WordPress 6.9 with Nginx + PHP-FPM
-FROM wordpress:6.9-php8.2-fpm
+FROM php:8.2-fpm
 
-# Environment variables for DB connection
-ENV WORDPRESS_DB_HOST=192.168.100.11:3306
-ENV WORDPRESS_DB_USER=wpuser
-ENV WORDPRESS_DB_PASSWORD=wppass
-ENV WORDPRESS_DB_NAME=wordpress
+RUN apt-get update && apt-get install -y \
+    nginx \
+    supervisor \
+    curl \
+    tar \
+    && docker-php-ext-install mysqli pdo pdo_mysql \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install Nginx and Supervisor to run both services
-RUN apt-get update && apt-get install -y nginx supervisor && rm -rf /var/lib/apt/lists/*
+RUN curl -o wordpress.tar.gz https://wordpress.org/latest.tar.gz \
+    && tar -xzf wordpress.tar.gz -C /var/www/html --strip-components=1 \
+    && rm wordpress.tar.gz
 
-# Copy custom wp-config.php
-COPY wp-config.php /var/www/html/wp-config.php
+COPY ./wp-config.php /var/www/html/wp-config.php
+COPY ./nginx.conf /etc/nginx/conf.d/default.conf
+COPY ./supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
-# Copy Nginx config
-COPY nginx.conf /etc/nginx/sites-available/default
+WORKDIR /var/www/html
 
-# Copy Supervisor config to manage Nginx + PHP-FPM
-COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html
 
-# Expose Nginx port
 EXPOSE 80
 
-# Start Supervisor (which runs both php-fpm and nginx)
-CMD ["/usr/bin/supervisord", "-n"]
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

@@ -1,42 +1,32 @@
 <?php
-/**
- * WordPress base configuration file.
- */
 
-// ** Database settings from environment variables ** //
-define( 'DB_NAME', getenv('WORDPRESS_DB_NAME') ?: 'wordpress' );
-define( 'DB_USER', getenv('WORDPRESS_DB_USER') ?: 'wpuser' );
-define( 'DB_PASSWORD', getenv('WORDPRESS_DB_PASSWORD') ?: 'wppass' );
-define( 'DB_HOST', getenv('WORDPRESS_DB_HOST') ?: '127.0.0.1:3306' );
+define('DB_NAME', getenv('WORDPRESS_DB_NAME') ?: 'wordpress');
+define('DB_USER', getenv('WORDPRESS_DB_USER') ?: 'wpuser');
+define('DB_PASSWORD', getenv('WORDPRESS_DB_PASSWORD') ?: 'change-me');
+define('DB_HOST', getenv('WORDPRESS_DB_HOST') ?: '192.168.100.11:3306');
 
-// ** Database Charset to use in creating database tables. ** //
-define( 'DB_CHARSET', 'utf8' );
-define( 'DB_COLLATE', '' );
+define('DB_CHARSET', 'utf8');
+define('DB_COLLATE', '');
 
-// ** Authentication Unique Keys and Salts. ** //
-// For production, generate fresh keys at https://api.wordpress.org/secret-key/1.1/salt/
-define('AUTH_KEY',         'put-your-unique-phrase-here');
-define('SECURE_AUTH_KEY',  'put-your-unique-phrase-here');
-define('LOGGED_IN_KEY',    'put-your-unique-phrase-here');
-define('NONCE_KEY',        'put-your-unique-phrase-here');
-define('AUTH_SALT',        'put-your-unique-phrase-here');
-define('SECURE_AUTH_SALT', 'put-your-unique-phrase-here');
-define('LOGGED_IN_SALT',   'put-your-unique-phrase-here');
-define('NONCE_SALT',       'put-your-unique-phrase-here');
+define('AUTH_KEY',         getenv('WORDPRESS_AUTH_KEY') ?: 'change-me');
+define('SECURE_AUTH_KEY',  getenv('WORDPRESS_SECURE_AUTH_KEY') ?: 'change-me');
+define('LOGGED_IN_KEY',    getenv('WORDPRESS_LOGGED_IN_KEY') ?: 'change-me');
+define('NONCE_KEY',        getenv('WORDPRESS_NONCE_KEY') ?: 'change-me');
+define('AUTH_SALT',        getenv('WORDPRESS_AUTH_SALT') ?: 'change-me');
+define('SECURE_AUTH_SALT', getenv('WORDPRESS_SECURE_AUTH_SALT') ?: 'change-me');
+define('LOGGED_IN_SALT',   getenv('WORDPRESS_LOGGED_IN_SALT') ?: 'change-me');
+define('NONCE_SALT',       getenv('WORDPRESS_NONCE_SALT') ?: 'change-me');
 
-// ** WordPress Database Table prefix. ** //
-$table_prefix = 'wp_';
+$table_prefix = getenv('WORDPRESS_TABLE_PREFIX') ?: 'wp_';
 
-// ** Debugging mode. ** //
-define( 'WP_DEBUG', false );
+define('WP_DEBUG', filter_var(getenv('WORDPRESS_DEBUG') ?: false, FILTER_VALIDATE_BOOLEAN));
 
-/* That's all, stop editing! Happy publishing. */
-
-/** Absolute path to the WordPress directory. */
-if ( ! defined( 'ABSPATH' ) ) {
-    define( 'ABSPATH', __DIR__ . '/' );
+if (getenv('WORDPRESS_CONFIG_EXTRA')) {
+    eval(getenv('WORDPRESS_CONFIG_EXTRA'));
 }
 
-/** Sets up WordPress vars and included files. */
-require_once ABSPATH . 'wp-settings.php';
+if (!defined('ABSPATH')) {
+    define('ABSPATH', __DIR__ . '/');
+}
 
+require_once ABSPATH . 'wp-settings.php';

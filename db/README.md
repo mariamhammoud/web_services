@@ -1,26 +1,26 @@
 # MariaDB Service
 
-This folder contains the Dockerfile and initialization scripts for the MariaDB database used by the WordPress application.
+This folder contains the Dockerfile and optional initialization script for the MariaDB database used by the WordPress application.
+
+MariaDB runs in a Docker container on a dedicated Proxmox VM, separate from the WordPress VM. WordPress connects to MariaDB through the private VLAN.
+
+----------------------------------------------------------------------------------------
 
 ## Contents
-- **Dockerfile**: Builds a MariaDB container based on the official `mariadb:11.4` image.  
-- **init.sql**: Optional SQL script to initialize the database (e.g., create the `wordpress` database and user).  
-- **README.md**: Documentation for setup and usage.
 
-## Build and Run
+- `Dockerfile` - Builds a MariaDB image based on the official `mariadb:11.4` image
+- `init.sql` - Optional SQL script for additional database initialization
+- `README.md` - Documentation for setup and usage
 
-From inside the `db/` directory:
+----------------------------------------------------------------------------------------
 
-```bash
-# Build the image
-docker build -t my-mariadb .
+## Architecture
 
-# Run the container
-docker run -d \
-  --name mariadb \
-  -e MYSQL_ROOT_PASSWORD=rootpass \
-  -e MYSQL_DATABASE=wordpress \
-  -e MYSQL_USER=wpuser \
-  -e MYSQL_PASSWORD=wppass \
-  -p 3306:3306 \
-  my-mariadb
+```text
+WordPress VM
+Private IP: 192.168.100.12
+    |
+    | connects to 192.168.100.11:3306
+    v
+MariaDB VM
+Private IP: 192.168.100.11
