@@ -44,5 +44,14 @@ if (getenv('WORDPRESS_SITEURL')) {
     define('WP_SITEURL', getenv('WORDPRESS_SITEURL'));
 }
 
+// Force HTTPS in admin and enforce SSL everywhere
+if (getenv('WORDPRESS_HOME') && strpos(getenv('WORDPRESS_HOME'), 'https') === 0) {
+    define('FORCE_SSL_ADMIN', true);
+    define('FORCE_SSL_LOGIN', true);
+    if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+        $_SERVER['HTTPS'] = 'on';
+    }
+}
+
 
 require_once ABSPATH . 'wp-settings.php';
