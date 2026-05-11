@@ -29,4 +29,20 @@ if (!defined('ABSPATH')) {
     define('ABSPATH', __DIR__ . '/');
 }
 
+if (
+    isset($_SERVER['HTTP_X_FORWARDED_PROTO']) &&
+    $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https'
+) {
+    $_SERVER['HTTPS'] = 'on';
+}
+
+if (getenv('WORDPRESS_HOME')) {
+    define('WP_HOME', getenv('WORDPRESS_HOME'));
+}
+
+if (getenv('WORDPRESS_SITEURL')) {
+    define('WP_SITEURL', getenv('WORDPRESS_SITEURL'));
+}
+
+
 require_once ABSPATH . 'wp-settings.php';

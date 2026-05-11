@@ -6,8 +6,15 @@ metadata:
   labels:
     app: wordpress
     environment: dev
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
 spec:
   ingressClassName: nginx
+  tls:
+    - hosts:
+        - dev.wp.cloud-ip.cc
+      secretName: dev-wordpress-tls
   rules:
     - host: dev.wp.cloud-ip.cc
       http:

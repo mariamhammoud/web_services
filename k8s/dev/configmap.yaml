@@ -12,3 +12,5 @@ data:
   WORDPRESS_DB_USER: "wpuser"
   WORDPRESS_TABLE_PREFIX: "wp_"
   WORDPRESS_DEBUG: "true"
+  WORDPRESS_HOME: "https://dev.wp.cloud-ip.cc"
+  WORDPRESS_SITEURL: "https://dev.wp.cloud-ip.cc"
