@@ -19,7 +19,7 @@ spec:
         environment: dev
     spec:
       nodeSelector:
-        kubernetes.io/hostname: k8s-worker-wordpress
+        role: wordpress
       containers:
         - name: wordpress
           image: wordpress-nginx:dev
