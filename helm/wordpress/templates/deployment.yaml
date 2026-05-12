@@ -23,6 +23,26 @@ spec:
       nodeSelector: {{- toYaml .Values.nodeSelector | nindent 8 }}
       tolerations: {{- toYaml .Values.tolerations | nindent 8 }}
       affinity: {{- toYaml .Values.affinity | nindent 8 }}
+      {{- if .Values.persistence.enabled }}
+      initContainers:
+        - name: init-wordpress
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -f /init-data/wp-config.php ]; then
+                echo "Copying WordPress files to persistent volume..."
+                cp -r /var/www/html/* /init-data/
+                chown -R www-data:www-data /init-data
+              else
+                echo "WordPress files already exist in persistent volume"
+              fi
+          volumeMounts:
+            - name: wordpress-data
+              mountPath: /init-data
+      {{- end }}
       containers:
         - name: wordpress
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
