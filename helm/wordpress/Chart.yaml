@@ -1,0 +1,14 @@
+apiVersion: v2
+name: wordpress
+description: Helm chart for deploying the WordPress application.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - wordpress
+  - nginx
+  - kubernetes
+  - helm
+sources:
+  - https://github.com/your-org/web_services
+icon: https://www.wpbeginner.com/wp-content/uploads/2019/08/wordPress-logo.png

@@ -1,0 +1,9 @@
+# Patterns to ignore when packaging Helm charts
+*.tgz
+*.bak
+*.swp
+*.DS_Store
+._*
+.git*
+node_modules
+README.md

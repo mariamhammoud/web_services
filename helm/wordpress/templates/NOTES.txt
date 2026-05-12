@@ -1,0 +1,9 @@
+Thank you for installing the WordPress chart.
+
+Your release is named {{ .Release.Name }}.
+
+To check the deployment:
+  kubectl get all -l app.kubernetes.io/instance={{ .Release.Name }} -n {{ .Release.Namespace }}
+
+If ingress is enabled, your site should be available at:
+  {{ (index .Values.ingress.hosts 0).host }}

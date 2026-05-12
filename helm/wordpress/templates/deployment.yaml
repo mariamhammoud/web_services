@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "wordpress.fullname" . }}
+  labels:
+    {{- include "wordpress.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "wordpress.fullname" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "wordpress.fullname" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        environment: {{ .Values.env.environment | quote }}
+      annotations:
+        checksum/config: {{ include "wordpress.configChecksum" . }}
+        checksum/secret: {{ include "wordpress.secretChecksum" . }}
+    spec:
+      nodeSelector: {{- toYaml .Values.nodeSelector | nindent 8 }}
+      tolerations: {{- toYaml .Values.tolerations | nindent 8 }}
+      affinity: {{- toYaml .Values.affinity | nindent 8 }}
+      containers:
+        - name: wordpress
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 80
+              name: http
+          envFrom:
+            - configMapRef:
+                name: {{ include "wordpress.fullname" . }}-config
+            - secretRef:
+                name: {{ include "wordpress.fullname" . }}-secret
+          {{- if .Values.persistence.enabled }}
+          volumeMounts:
+            - name: wordpress-data
+              mountPath: /var/www/html
+          {{- end }}
+      {{- if .Values.persistence.enabled }}
+      volumes:
+        - name: wordpress-data
+          persistentVolumeClaim:
+            claimName: {{ include "wordpress.fullname" . }}-wordpress-pvc
+      {{- end }}

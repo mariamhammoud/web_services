@@ -1,0 +1,45 @@
+replicaCount: 2
+
+image:
+  repository: wordpress-nginx
+  tag: prod
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "64m"
+  hosts:
+    - host: prod.wp.cloud-ip.cc
+      path: /
+      pathType: Prefix
+  tls:
+    - secretName: prod-wordpress-tls
+      hosts:
+        - prod.wp.cloud-ip.cc
+
+env:
+  environment: prod
+
+wordpress:
+  dbHost: "192.168.100.11:3306"
+  dbName: wordpress
+  dbUser: wpuser
+  dbPassword: "changeme"
+  dbTablePrefix: wp_
+  debug: "false"
+  home: "https://prod.wp.cloud-ip.cc"
+  siteUrl: "https://prod.wp.cloud-ip.cc"
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
