@@ -32,9 +32,9 @@ spec:
             - sh
             - -c
             - |
-              if [ ! -f /init-data/wp-config.php ]; then
-                echo "Copying WordPress files to persistent volume..."
-                cp -r /var/www/html/* /init-data/
+              if [ ! -f /init-data/wp-includes/version.php ]; then
+                echo "Seeding WordPress files on persistent volume from image..."
+                cp -a /usr/src/wordpress/. /init-data/
                 chown -R www-data:www-data /init-data
               else
                 echo "WordPress files already exist in persistent volume"
