@@ -35,20 +35,20 @@ wordpress:
   dbHost: "192.168.100.11:3306"
   dbName: wordpress
   dbUser: wpuser
-  dbPassword: "changeme"
+  # Set via values-dev.secrets.yaml / values-prod.secrets.yaml (gitignored) or --set; do not commit real values.
+  dbPassword: ""
   dbTablePrefix: wp_
   debug: "true"
   home: "https://dev.wp.cloud-ip.cc"
   siteUrl: "https://dev.wp.cloud-ip.cc"
-  # Override with unique values before any real deployment (see https://api.wordpress.org/secret-key/1.1/salt/ )
-  authKey: "changeme-auth-key"
-  secureAuthKey: "changeme-secure-auth-key"
-  loggedInKey: "changeme-logged-in-key"
-  nonceKey: "changeme-nonce-key"
-  authSalt: "changeme-auth-salt"
-  secureAuthSalt: "changeme-secure-auth-salt"
-  loggedInSalt: "changeme-logged-in-salt"
-  nonceSalt: "changeme-nonce-salt"
+  authKey: ""
+  secureAuthKey: ""
+  loggedInKey: ""
+  nonceKey: ""
+  authSalt: ""
+  secureAuthSalt: ""
+  loggedInSalt: ""
+  nonceSalt: ""
 
 nodeSelector: {}
 
