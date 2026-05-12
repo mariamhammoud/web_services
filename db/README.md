@@ -4,6 +4,8 @@ This folder contains the Dockerfile and optional initialization script for the M
 
 MariaDB runs in a Docker container on a dedicated Proxmox VM, separate from the WordPress VM. WordPress connects to MariaDB through the private VLAN.
 
+`init.sql` creates the `wordpress` database and `wpuser` account. WordPress **core tables** (posts, options, users, and so on) are created when the app container runs **`wp core install`** (see `WORDPRESS_AUTO_INSTALL` in the WordPress ConfigMap or Helm values), not by adding full SQL dumps to this file.
+
 ----------------------------------------------------------------------------------------
 
 ## Contents

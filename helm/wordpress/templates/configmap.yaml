@@ -12,3 +12,7 @@ data:
   WORDPRESS_DEBUG: "{{ .Values.wordpress.debug }}"
   WORDPRESS_HOME: "{{ .Values.wordpress.home }}"
   WORDPRESS_SITEURL: "{{ .Values.wordpress.siteUrl }}"
+  WORDPRESS_AUTO_INSTALL: {{ .Values.wordpress.autoInstall | quote }}
+  WORDPRESS_INSTALL_TITLE: {{ .Values.wordpress.installTitle | quote }}
+  WORDPRESS_ADMIN_USER: {{ .Values.wordpress.installAdminUser | quote }}
+  WORDPRESS_ADMIN_EMAIL: {{ .Values.wordpress.installAdminEmail | quote }}

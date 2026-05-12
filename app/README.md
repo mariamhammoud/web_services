@@ -8,6 +8,8 @@ The WordPress container runs on a dedicated Proxmox VM and connects to a MariaDB
 
 TLS/HTTPS can be handled outside the container using Kubernetes Ingress, a reverse proxy, or host-level Certbot.
 
+**Optional automated install:** If `WORDPRESS_AUTO_INSTALL` is set to `true`, `1`, or `yes` (for example from the dev ConfigMap), the container waits for MariaDB, then runs `wp core install` once when the database has no WordPress tables. Set `WORDPRESS_ADMIN_PASSWORD` in the Secret (with DB password and salts). Other knobs: `WORDPRESS_INSTALL_TITLE`, `WORDPRESS_ADMIN_USER`, `WORDPRESS_ADMIN_EMAIL`. Set `WORDPRESS_AUTO_INSTALL` to `false` when you do not want this behavior.
+
 ----------------------------------------------------------------------------------------
 
 ## Requirements

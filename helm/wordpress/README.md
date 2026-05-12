@@ -2,7 +2,7 @@
 
 This chart deploys the WordPress application with a Deployment, Service, ConfigMap, Secret, and Ingress.
 
-**Secrets:** Do not put real passwords or salts in Git. Copy `values-dev.secrets.example.yaml` or `values-prod.secrets.example.yaml` to `values-*-secrets.yaml` (gitignored), edit, and pass it as an extra `-f` file alongside `values-dev.yaml` / `values-prod.yaml`. You can also use `--set` / `--set-file` from CI so the chart still creates a normal Kubernetes `Secret` object in the cluster.
+**Secrets:** Do not put real passwords or salts in Git. Copy `values-dev.secrets.example.yaml` or `values-prod.secrets.example.yaml` to `values-*-secrets.yaml` (gitignored), edit, and pass it as an extra `-f` file alongside `values-dev.yaml` / `values-prod.yaml`. Include `wordpress.installAdminPassword` when `wordpress.autoInstall` is `true`. You can also use `--set` / `--set-file` from CI so the chart still creates a normal Kubernetes `Secret` object in the cluster.
 
 ## Install
 

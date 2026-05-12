@@ -17,4 +17,6 @@ if [ -f /usr/local/share/wordpress/wp-config.php ]; then
   chown www-data:www-data /var/www/html/wp-config.php || true
 fi
 
+/usr/local/bin/wordpress-auto-install.sh
+
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf

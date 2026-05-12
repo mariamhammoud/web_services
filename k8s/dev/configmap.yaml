@@ -14,3 +14,7 @@ data:
   WORDPRESS_DEBUG: "true"
   WORDPRESS_HOME: "https://dev.wp.cloud-ip.cc"
   WORDPRESS_SITEURL: "https://dev.wp.cloud-ip.cc"
+  WORDPRESS_AUTO_INSTALL: "true"
+  WORDPRESS_INSTALL_TITLE: "Dev WordPress"
+  WORDPRESS_ADMIN_USER: "admin"
+  WORDPRESS_ADMIN_EMAIL: "admin@example.invalid"

@@ -24,7 +24,7 @@ This directory contains Kubernetes manifests for the WordPress application deplo
    kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
    ```
 
-3. Create the WordPress Secret **before** applying the rest of `dev/` (the Deployment expects `wordpress-secret`):
+3. Create the WordPress Secret **before** applying the rest of `dev/` (the Deployment expects `wordpress-secret`). If `WORDPRESS_AUTO_INSTALL` is `true` in the ConfigMap, include **`WORDPRESS_ADMIN_PASSWORD`** in the Secret (see examples) so `wp core install` can run on first start.
 
    - **Option A — env file + script:**  
      `cp k8s/examples/dev/secret.env.example k8s/dev/secret.env`, edit, then `bash scripts/apply-dev-secret.sh`

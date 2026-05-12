@@ -36,6 +36,10 @@ wordpress:
   debug: "false"
   home: "https://prod.wp.cloud-ip.cc"
   siteUrl: "https://prod.wp.cloud-ip.cc"
+  autoInstall: "false"
+  installTitle: "WordPress"
+  installAdminUser: "admin"
+  installAdminEmail: "admin@example.invalid"
   # Sensitive keys: use helm/wordpress/values-prod.secrets.yaml (gitignored); see values-prod.secrets.example.yaml
 
 nodeSelector: {}
