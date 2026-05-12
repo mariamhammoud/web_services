@@ -9,14 +9,7 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
-    # Rebuild the Docker image with updated wp-config.php
-    docker build -t wordpress-nginx:dev ./app/docker/
-    
-    # Restart the deployment to pull the new image
-    kubectl rollout restart deployment/wordpress -n dev
-    
-    # Wait for the pod to be ready
-    kubectl get pods -n dev -w    nginx.ingress.kubernetes.io/configuration-snippet: |
+    nginx.ingress.kubernetes.io/configuration-snippet: |
       more_set_headers "X-Forwarded-Proto: https";
       more_set_headers "X-Forwarded-Host: dev.wp.cloud-ip.cc";
     nginx.ingress.kubernetes.io/proxy-body-size: "64m"

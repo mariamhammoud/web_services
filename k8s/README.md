@@ -12,7 +12,7 @@ This directory contains Kubernetes manifests for the WordPress application deplo
   - `ingress.yaml`
   - `secret.yaml`
   - `service.yaml`
-- `prod/` — Production environment manifests with the same structure.
+- `prod/` — Not checked in here; use the Helm chart with `helm/wordpress/values-prod.yaml`, or add a `k8s/prod/` tree alongside `dev/` if you want raw manifests for production.
 
 ## Usage
 
@@ -37,12 +37,12 @@ This directory contains Kubernetes manifests for the WordPress application deplo
    or
 
    ```bash
-   kubectl apply -f k8s/prod/
+   kubectl apply -f k8s/prod/   # only if you maintain prod manifests in this repo
    ```
 
 ## Notes
 
-- The `dev` and `prod` folders contain separate environment-specific resources.
+- Raw manifests under `k8s/dev/` are for development; production is normally deployed via Helm (`values-prod.yaml`) unless you add `k8s/prod/`.
 - `ingress.yaml` is configured for TLS and host routing.
 - Secrets are expected to be provided in the environment `secret.yaml` manifests.
 - If TLS certificate issuance fails, verify that the ingress host and DNS are properly configured.

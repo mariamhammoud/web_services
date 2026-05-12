@@ -20,5 +20,5 @@ environment: {{ .Values.env.environment | default "dev" }}
 {{- end -}}
 
 {{- define "wordpress.secretChecksum" -}}
-{{- printf "%s\n" .Values.wordpress.dbPassword | sha256sum -}}
+{{- printf "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n" .Values.wordpress.dbPassword .Values.wordpress.authKey .Values.wordpress.secureAuthKey .Values.wordpress.loggedInKey .Values.wordpress.nonceKey .Values.wordpress.authSalt .Values.wordpress.secureAuthSalt .Values.wordpress.loggedInSalt .Values.wordpress.nonceSalt | sha256sum -}}
 {{- end -}}

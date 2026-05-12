@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Set environment variables for WordPress deployment tests
+
+# Add local bin directories to PATH for pytest, kubeconform, and other tools
+export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
+
+export WORDPRESS_DB_NAME=wordpress
+export WORDPRESS_DB_USER=wpuser
+export WORDPRESS_DB_PASSWORD=wpuser
+export WORDPRESS_DB_HOST="192.168.100.11:3306"
+export WORDPRESS_HOME="https://dev.wp.cloud-ip.cc"
+export WORDPRESS_SITEURL="https://dev.wp.cloud-ip.cc"
+export WORDPRESS_HTTP_URL="http://dev.wp.cloud-ip.cc/"
+export WORDPRESS_HTTPS_URL="https://dev.wp.cloud-ip.cc/"
+
+echo "WordPress test environment variables set:"
+echo "WORDPRESS_DB_NAME=$WORDPRESS_DB_NAME"
+echo "WORDPRESS_DB_USER=$WORDPRESS_DB_USER"
+echo "WORDPRESS_DB_PASSWORD=$WORDPRESS_DB_PASSWORD"
+echo "WORDPRESS_DB_HOST=$WORDPRESS_DB_HOST"
+echo "WORDPRESS_HOME=$WORDPRESS_HOME"
+echo "WORDPRESS_SITEURL=$WORDPRESS_SITEURL"
+echo "WORDPRESS_HTTP_URL=$WORDPRESS_HTTP_URL"
+echo "WORDPRESS_HTTPS_URL=$WORDPRESS_HTTPS_URL"
+echo ""
+echo "PATH updated to include: $HOME/bin and $HOME/.local/bin"

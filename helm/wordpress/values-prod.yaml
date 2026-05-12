@@ -37,6 +37,14 @@ wordpress:
   debug: "false"
   home: "https://prod.wp.cloud-ip.cc"
   siteUrl: "https://prod.wp.cloud-ip.cc"
+  authKey: "prod-auth-key-change-me"
+  secureAuthKey: "prod-secure-auth-key-change-me"
+  loggedInKey: "prod-logged-in-key-change-me"
+  nonceKey: "prod-nonce-key-change-me"
+  authSalt: "prod-auth-salt-change-me"
+  secureAuthSalt: "prod-secure-auth-salt-change-me"
+  loggedInSalt: "prod-logged-in-salt-change-me"
+  nonceSalt: "prod-nonce-salt-change-me"
 
 nodeSelector: {}
 

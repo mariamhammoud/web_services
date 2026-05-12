@@ -22,7 +22,5 @@ Upgrade with the appropriate values file:
 
 ```bash
 helm upgrade wordpress ./helm/wordpress --namespace dev -f helm/wordpress/values-dev.yaml
-```
-```
 helm upgrade wordpress ./helm/wordpress --namespace prod -f helm/wordpress/values-prod.yaml
 ```
