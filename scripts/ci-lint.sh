@@ -33,8 +33,30 @@ lint_helm_environment() {
   if command -v kubeconform >/dev/null 2>&1; then
     info "Kubernetes schema validation: $environment"
     kubeconform -summary -strict -ignore-missing-schemas "$rendered_file"
+  elif command -v kubeval >/dev/null 2>&1; then
+    info "Kubernetes schema validation with kubeval: $environment"
+    kubeval --strict --ignore-missing-schemas "$rendered_file"
   else
-    info "Skipping kubeconform validation; kubeconform is not installed"
+    info "Skipping Kubernetes schema validation; install kubeconform or kubeval to enable it"
+  fi
+}
+
+lint_yaml_files() {
+  local yaml_files=()
+
+  while IFS= read -r yaml_file; do
+    case "$yaml_file" in
+      helm/wordpress/templates/*.yaml)
+        # Helm templates contain Go template directives; helm template validates their rendered YAML.
+        continue
+        ;;
+    esac
+    yaml_files+=("$ROOT/$yaml_file")
+  done < <(git -C "$ROOT" ls-files '*.yaml' '*.yml' '.github/workflows/*.yaml' '.github/workflows/*.yml')
+
+  if ((${#yaml_files[@]} > 0)); then
+    info "YAML lint with yamllint"
+    yamllint -c "$ROOT/.yamllint" "${yaml_files[@]}"
   fi
 }
 
@@ -42,9 +64,11 @@ info "Checking required tools"
 require_command helm
 require_command bash
 require_command python3
+require_command yamllint
 
 mkdir -p "$RENDER_DIR"
 
+lint_yaml_files
 lint_helm_environment dev dev
 lint_helm_environment prod prod
 
