@@ -5,3 +5,7 @@ helm/wordpress/values-dev.secrets.yaml
 helm/wordpress/values-prod.secrets.yaml
 .env
 .env.local
+
+# Python cache files
+__pycache__/
+*.py[cod]

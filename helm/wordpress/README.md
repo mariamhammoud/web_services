@@ -63,8 +63,7 @@ mariadb:
 ## Validate
 
 ```bash
-helm lint ./helm/wordpress -f helm/wordpress/values-dev.yaml -f helm/wordpress/values-dev.secrets.example.yaml
-helm template wordpress ./helm/wordpress --namespace dev -f helm/wordpress/values-dev.yaml -f helm/wordpress/values-dev.secrets.example.yaml
+bash scripts/ci-lint.sh
 ```
 
 ## Uninstall

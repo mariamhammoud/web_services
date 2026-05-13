@@ -29,6 +29,5 @@ helm upgrade --install wordpress ./helm/wordpress --namespace prod --create-name
 Validate the chart:
 
 ```bash
-helm lint ./helm/wordpress -f helm/wordpress/values-dev.yaml -f helm/wordpress/values-dev.secrets.example.yaml
-helm lint ./helm/wordpress -f helm/wordpress/values-prod.yaml -f helm/wordpress/values-prod.secrets.example.yaml
+bash scripts/ci-lint.sh
 ```
