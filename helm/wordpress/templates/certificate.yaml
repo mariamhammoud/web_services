@@ -1,0 +1,20 @@
+{{- if and .Values.certManager.enabled .Values.ingress.enabled }}
+{{- range .Values.ingress.tls }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ printf "%s-%s" (include "wordpress.fullname" $) .secretName | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "wordpress.labels" $ | nindent 4 }}
+spec:
+  secretName: {{ .secretName }}
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ $.Values.certManager.clusterIssuer }}
+  dnsNames:
+    {{- range .hosts }}
+    - {{ . | quote }}
+    {{- end }}
+{{- end }}
+{{- end }}

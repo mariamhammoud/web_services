@@ -48,6 +48,8 @@ k3s servers can still schedule pods unless you taint them. The Helm values use n
    kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
    ```
 
+   Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/cluster-issuer.yaml` and set `spec.acme.email` to your real email address.
+
 ## Deploy With Helm
 
 Dev:
@@ -71,6 +73,13 @@ helm upgrade --install wordpress ./helm/wordpress --namespace prod --create-name
 ```
 
 The dev values enable an in-cluster MariaDB StatefulSet, headless Service, Secret, and persistent volume claim template. Production uses the database host configured in `values-prod.yaml` unless you set `mariadb.enabled=true`.
+
+Both dev and prod use cert-manager with the `letsencrypt-prod` ClusterIssuer. The Helm chart creates a `Certificate` for each environment:
+
+- Dev: `dev.wp.cloud-ip.cc` stored in `dev-wordpress-tls`
+- Prod: `prod.wp.cloud-ip.cc` stored in `prod-wordpress-tls`
+
+Make sure both DNS records point to your ingress controller before installing the chart, otherwise the Let's Encrypt HTTP-01 challenge will fail.
 
 ## Validation
 

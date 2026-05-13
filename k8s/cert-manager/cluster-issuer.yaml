@@ -4,7 +4,8 @@ metadata:
   name: letsencrypt-prod
 spec:
   acme:
-    email: ops@example.com
+    # Replace with the email that should receive Let's Encrypt expiry and account notices.
+    email: admin@example.com
     server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef:
       name: letsencrypt-prod-account-key

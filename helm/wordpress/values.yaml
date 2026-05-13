@@ -28,6 +28,10 @@ ingress:
       hosts:
         - dev.wp.cloud-ip.cc
 
+certManager:
+  enabled: true
+  clusterIssuer: letsencrypt-prod
+
 env:
   environment: dev
 

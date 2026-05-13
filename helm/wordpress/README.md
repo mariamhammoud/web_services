@@ -2,6 +2,8 @@
 
 This chart deploys WordPress for dev and prod. It manages the WordPress Deployment, Service, ConfigMap, Secret, PVC, and Ingress. When `mariadb.enabled=true`, it also manages a MariaDB headless Service, Secret, StatefulSet, and StatefulSet PVC template.
 
+When `certManager.enabled=true`, the chart creates cert-manager `Certificate` resources for the TLS entries in `ingress.tls`. The default values use the `letsencrypt-prod` ClusterIssuer.
+
 ## Secrets
 
 Do not commit real passwords or salts. Copy the matching example file to a gitignored local file, edit it, and pass it as an extra `-f` values file.
@@ -21,6 +23,12 @@ cp helm/wordpress/values-prod.secrets.example.yaml helm/wordpress/values-prod.se
 For dev, `mariadb.password` can stay empty to reuse `wordpress.dbPassword` for the `wpuser` MariaDB account. Set `mariadb.rootPassword` separately.
 
 ## Install Or Upgrade
+
+Before installing the chart, install cert-manager and apply the shared ClusterIssuer:
+
+```bash
+kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
+```
 
 Dev:
 
