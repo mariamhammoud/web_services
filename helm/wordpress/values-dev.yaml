@@ -1,10 +1,5 @@
 replicaCount: 1
 
-image:
-  repository: wordpress-nginx
-  tag: dev
-  pullPolicy: Never
-
 service:
   type: ClusterIP
   port: 80

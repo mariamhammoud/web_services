@@ -1,8 +1,10 @@
 replicaCount: 1
 
+# Dev and prod both use this image reference (chart always renders repository:tag).
+# Use an explicit tag; `latest` matches Docker's default when a tag is omitted on pull.
 image:
   repository: wordpress-nginx
-  tag: dev
+  tag: latest
   pullPolicy: IfNotPresent
 
 nameOverride: ""

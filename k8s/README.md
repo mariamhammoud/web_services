@@ -106,12 +106,20 @@ helm upgrade --install wordpress ./helm/wordpress --namespace prod --create-name
 
 The dev values enable an in-cluster MariaDB StatefulSet, headless Service, Secret, and persistent volume claim template. Production uses the database host configured in `values-prod.yaml` unless you set `mariadb.enabled=true`.
 
-Both dev and prod use cert-manager with the `letsencrypt-prod` ClusterIssuer. The Helm chart creates a `Certificate` for each environment:
+**TLS:** Dev uses the chart-managed `Certificate` (`certManager.enabled: true`) plus the `cert-manager.io/cluster-issuer` ingress annotation from `values.yaml`. Prod sets `certManager.enabled: false` and clears that annotation so **only** cert-manager’s **ingress-shim** manages `prod-wordpress-tls` for `wp.cloud-ip.cc` (avoids two `Certificate` objects writing the same TLS Secret).
 
-- Dev: `dev.wp.cloud-ip.cc` stored in `dev-wordpress-tls`
-- Prod: `wp.cloud-ip.cc` stored in `prod-wordpress-tls`
+**DNS:** Point `wp.cloud-ip.cc` (and `dev.wp.cloud-ip.cc` for dev) at the address clients use to reach the ingress controller (HTTP-01 must succeed from the public internet). If the certificate stays `Ready=False`, check `kubectl describe certificate -n <ns>` and `kubectl describe challenge -n <ns>`.
 
-Make sure both DNS records point to your ingress controller before installing the chart, otherwise the Let's Encrypt HTTP-01 challenge will fail.
+### Production hostname and database URLs
+
+Helm sets `WORDPRESS_HOME` / `WORDPRESS_SITEURL` for new installs. If WordPress was already installed and `siteurl` / `home` in MySQL still reference an old hostname (for example after moving from `prod.wp.cloud-ip.cc` to `wp.cloud-ip.cc`), update the options in the WordPress database (replace the URL with yours):
+
+```sql
+UPDATE wp_options SET option_value = 'https://wp.cloud-ip.cc'
+  WHERE option_name IN ('siteurl', 'home');
+```
+
+Run that with your normal MySQL admin path (`mysql` CLI, Adminer, or a one-off pod) using credentials that can update the `wordpress` schema. Alternatively use **WP Admin → Settings → General** once you can load the site over HTTP or TLS.
 
 ## Validation
 

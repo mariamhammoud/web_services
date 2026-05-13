@@ -6,10 +6,7 @@ metadata:
   labels:
     {{- include "wordpress.labels" . | nindent 4 }}
   annotations:
-    {{- range $key, $value := .Values.ingress.annotations }}
-    {{ $key }}: |-
-{{ $value | nindent 6 }}
-    {{- end }}
+    {{- toYaml .Values.ingress.annotations | nindent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.ingressClassName }}
   tls:

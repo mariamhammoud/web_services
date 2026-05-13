@@ -2,6 +2,8 @@
 
 This chart deploys WordPress for dev and prod. It manages the WordPress Deployment, Service, ConfigMap, Secret, PVC, and Ingress. When `mariadb.enabled=true`, it also manages a MariaDB headless Service, Secret, StatefulSet, and StatefulSet PVC template.
 
+Dev and prod share the same container image from `values.yaml` (default `wordpress-nginx:latest` with `IfNotPresent`). Override `image` only in an extra values file if you need a different tag or registry.
+
 When `certManager.enabled=true`, the chart creates cert-manager `Certificate` resources for the TLS entries in `ingress.tls`. The default values use the `letsencrypt-prod` ClusterIssuer.
 
 ## Secrets

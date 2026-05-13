@@ -1,9 +1,5 @@
-replicaCount: 2
-
-image:
-  repository: wordpress-nginx
-  tag: prod
-  pullPolicy: IfNotPresent
+# Single replica: chart uses one RWO PVC for WordPress files; a second replica cannot mount it.
+replicaCount: 1
 
 service:
   type: ClusterIP
@@ -13,6 +9,9 @@ ingress:
   enabled: true
   ingressClassName: nginx
   annotations:
+    # Drop inherited cert-manager.io/cluster-issuer (see values.yaml). Prod uses ingress TLS +
+    # cert-manager ingress-shim only (`certManager.enabled: false` avoids a duplicate Helm Certificate).
+    cert-manager.io/cluster-issuer: null
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
     nginx.ingress.kubernetes.io/proxy-body-size: "64m"
   hosts:
@@ -25,7 +24,9 @@ ingress:
         - wp.cloud-ip.cc
 
 certManager:
-  enabled: true
+  # Ingress TLS triggers cert-manager's ingress-shim (Certificate owned by Ingress).
+  # Keep chart-managed Certificate disabled to avoid two Certificates for the same TLS Secret.
+  enabled: false
   clusterIssuer: letsencrypt-prod
 
 env:
@@ -46,7 +47,8 @@ wordpress:
   installAdminEmail: "admin@example.invalid"
   # Sensitive keys: use helm/wordpress/values-prod.secrets.yaml (gitignored); see values-prod.secrets.example.yaml
 
-nodeSelector: {}
+nodeSelector:
+  role: wordpress
 
 tolerations: []
 
