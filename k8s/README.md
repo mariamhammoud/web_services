@@ -10,22 +10,32 @@ This directory contains Kubernetes manifests for the WordPress application deplo
 - `examples/` — Non-deployed templates (e.g. Secret examples) so `kubectl apply -f k8s/dev/` does not apply placeholders.
 - `prod/` — Not checked in here; use the Helm chart with `helm/wordpress/values-prod.yaml`, or add a `k8s/prod/` tree alongside `dev/` if you want raw manifests for production.
 
-## Three-node layout (example)
+## Three-node layout (example, k3s)
+
+This repo assumes a [k3s](https://docs.k3s.io/) cluster (not kubeadm): one **server** runs the Kubernetes API and control plane; **agents** join the server and run workloads.
 
 | Node (example name) | IP             | Role |
 |---------------------|----------------|------|
-| `k8s-master`        | `192.168.100.10` | Control plane only (`kubeadm init`); workers join with `kubeadm join`. |
-| `k8s-worker-mariadb` | `192.168.100.11` | Runs MariaDB **StatefulSet** (`nodeSelector`: `role: mariadb`). |
-| `k8s-worker-wordpress` | `192.168.100.12` | Runs WordPress **Deployment** (`nodeSelector`: `role: wordpress`). |
+| `k8s-master`        | `192.168.100.10` | k3s **server** (API, etcd or embedded datastore). |
+| `k8s-worker-mariadb` | `192.168.100.11` | k3s **agent**; MariaDB **StatefulSet** (`nodeSelector`: `role: mariadb`). |
+| `k8s-worker-wordpress` | `192.168.100.12` | k3s **agent**; WordPress **Deployment** (`nodeSelector`: `role: wordpress`). |
 
-After workers are `Ready`, label them so workloads schedule on the right host (use your real node names from `kubectl get nodes`):
+On the first VM install the server (see [Quick-Start](https://docs.k3s.io/quick-start) for flags and TLS options). On each worker install an agent, pointing at the server URL and using the node token from the server (for example `/var/lib/rancher/k3s/server/node-token`):
+
+```bash
+curl -sfL https://get.k3s.io | K3S_URL=https://192.168.100.10:6443 K3S_TOKEN="<NODE_TOKEN>" sh -s - agent
+```
+
+Use `kubectl` from the server or copy `/etc/rancher/k3s/k3s.yaml` to your workstation as `~/.kube/config` (set `server:` to `https://192.168.100.10:6443` if you connect remotely).
+
+After agents are `Ready`, label them so workloads schedule on the right host (use your real node names from `kubectl get nodes`):
 
 ```bash
 kubectl label node k8s-worker-mariadb role=mariadb --overwrite
 kubectl label node k8s-worker-wordpress role=wordpress --overwrite
 ```
 
-The control plane node is usually tainted so application pods are not scheduled there; only the two workers need labels for this project.
+k3s servers can still schedule pods unless you taint them; if you want the server to stay “control plane only,” add a taint to the server node or pass server install flags such as `--node-taint` (see [k3s server CLI](https://docs.k3s.io/cli/server)). The `nodeSelector` labels above still pin MariaDB and WordPress to the two agents.
 
 ## Usage
 
