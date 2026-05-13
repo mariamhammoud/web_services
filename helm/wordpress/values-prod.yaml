@@ -16,13 +16,13 @@ ingress:
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
     nginx.ingress.kubernetes.io/proxy-body-size: "64m"
   hosts:
-    - host: prod.wp.cloud-ip.cc
+    - host: wp.cloud-ip.cc
       path: /
       pathType: Prefix
   tls:
     - secretName: prod-wordpress-tls
       hosts:
-        - prod.wp.cloud-ip.cc
+        - wp.cloud-ip.cc
 
 certManager:
   enabled: true
@@ -38,8 +38,8 @@ wordpress:
   dbUser: wpuser
   dbTablePrefix: wp_
   debug: "false"
-  home: "https://prod.wp.cloud-ip.cc"
-  siteUrl: "https://prod.wp.cloud-ip.cc"
+  home: "https://wp.cloud-ip.cc"
+  siteUrl: "https://wp.cloud-ip.cc"
   autoInstall: "false"
   installTitle: "WordPress"
   installAdminUser: "admin"

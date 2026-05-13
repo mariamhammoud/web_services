@@ -109,7 +109,7 @@ The dev values enable an in-cluster MariaDB StatefulSet, headless Service, Secre
 Both dev and prod use cert-manager with the `letsencrypt-prod` ClusterIssuer. The Helm chart creates a `Certificate` for each environment:
 
 - Dev: `dev.wp.cloud-ip.cc` stored in `dev-wordpress-tls`
-- Prod: `prod.wp.cloud-ip.cc` stored in `prod-wordpress-tls`
+- Prod: `wp.cloud-ip.cc` stored in `prod-wordpress-tls`
 
 Make sure both DNS records point to your ingress controller before installing the chart, otherwise the Let's Encrypt HTTP-01 challenge will fail.
 
