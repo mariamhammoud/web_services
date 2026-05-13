@@ -2,6 +2,8 @@
 
 This document describes the static IP networking plan for all virtual machines in the Kubernetes cluster.
 
+**Design vs. as-built:** The table below is the *target* layout. Git cannot know whether Proxmox VMs exist until you either (1) [verify reachability](#verify-vms-match-this-plan) from the network, or (2) [tick the checklist](#vm-provision-checklist-as-built) when each VM is created and commit the update.
+
 ## Proxmox Node
 - **Bridge vmbr0**: Public interface, external IP `51.158.200.91/24`
 - **Bridge vmbr1**: Private LAN, gateway `192.168.100.1/24`
@@ -14,6 +16,35 @@ This document describes the static IP networking plan for all virtual machines i
 | k8s-worker1 | 102   | ens18     | 192.168.100.11/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
 | cicd        | 103   | ens18     | 192.168.100.20/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
 | monitoring  | 104   | ens18     | 192.168.100.30/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+
+## Verify VMs match this plan
+
+From any machine that can reach `192.168.100.0/24` (for example the Proxmox node, a bastion, or your workstation on the same VLAN/VPN):
+
+```bash
+bash scripts/verify-network-plan.sh
+```
+
+The script sends one ICMP ping per planned VM IP and exits non-zero if any address does not reply. (If ping is blocked by a host firewall but SSH works, treat that as a separate check: `ssh user@192.168.100.10 true`, and so on.)
+
+On the Proxmox shell you can also confirm VMs exist:
+
+```bash
+qm list
+```
+
+Match **VM ID** and running state to the table above.
+
+## VM provision checklist (as-built)
+
+Update this section when VMs are created in Proxmox and reachable, then commit so the repo reflects reality.
+
+| VM Name     | VM ID | IP               | Created in Proxmox | Reachable (ping/SSH) |
+|-------------|-------|------------------|--------------------|----------------------|
+| k8s-master  | 101   | 192.168.100.10   | [x]                | [x]                  |
+| k8s-worker1 | 102   | 192.168.100.11   | [x]                | [x]                  |
+| cicd        | 103   | 192.168.100.20   | [x]                | [x]                  |
+| monitoring  | 104   | 192.168.100.30   | [x]                | [x]                  |
 
 ## Netplan Configuration Example
 Each VM uses Ubuntu Server with netplan. Example for k8s-master:
@@ -36,10 +67,11 @@ network:
 
 Replace the IP address for each VM with the one in the table above.
 
-# Guest Agent
+## Guest Agent
 To allow Proxmox to display VM IPs in the web interface, install and enable the QEMU Guest Agent inside each VM:
 
-```sudo apt update
+```bash
+sudo apt update
 sudo apt install qemu-guest-agent -y
 sudo systemctl enable qemu-guest-agent
 sudo systemctl start qemu-guest-agent
