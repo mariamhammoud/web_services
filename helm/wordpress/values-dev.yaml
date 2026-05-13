@@ -3,7 +3,7 @@ replicaCount: 1
 image:
   repository: wordpress-nginx
   tag: dev
-  pullPolicy: IfNotPresent
+  pullPolicy: Never
 
 service:
   type: ClusterIP
@@ -15,6 +15,9 @@ ingress:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Forwarded-Proto: https";
+      more_set_headers "X-Forwarded-Host: dev.wp.cloud-ip.cc";
     nginx.ingress.kubernetes.io/proxy-body-size: "64m"
   hosts:
     - host: dev.wp.cloud-ip.cc
@@ -29,8 +32,8 @@ env:
   environment: dev
 
 wordpress:
-  # In-cluster MariaDB StatefulSet (k8s/dev/mariadb.yaml); use node role=mariadb
-  dbHost: "mariadb-0.mariadb:3306"
+  # Empty uses the chart-managed MariaDB StatefulSet hostname.
+  dbHost: ""
   dbName: wordpress
   dbUser: wpuser
   dbTablePrefix: wp_
@@ -43,8 +46,14 @@ wordpress:
   installAdminEmail: "admin@example.invalid"
   # Sensitive keys: use helm/wordpress/values-dev.secrets.yaml (gitignored); see values-dev.secrets.example.yaml
 
-nodeSelector: {}
+nodeSelector:
+  role: wordpress
 
 tolerations: []
 
 affinity: {}
+
+mariadb:
+  enabled: true
+  nodeSelector:
+    role: mariadb

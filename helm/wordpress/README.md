@@ -1,57 +1,62 @@
 # WordPress Helm Chart
 
-This chart deploys the WordPress application with a Deployment, Service, ConfigMap, Secret, and Ingress.
+This chart deploys WordPress for dev and prod. It manages the WordPress Deployment, Service, ConfigMap, Secret, PVC, and Ingress. When `mariadb.enabled=true`, it also manages a MariaDB headless Service, Secret, StatefulSet, and StatefulSet PVC template.
 
-**Secrets:** Do not put real passwords or salts in Git. Copy `values-dev.secrets.example.yaml` or `values-prod.secrets.example.yaml` to `values-*-secrets.yaml` (gitignored), edit, and pass it as an extra `-f` file alongside `values-dev.yaml` / `values-prod.yaml`. Include `wordpress.installAdminPassword` when `wordpress.autoInstall` is `true`. You can also use `--set` / `--set-file` from CI so the chart still creates a normal Kubernetes `Secret` object in the cluster.
+## Secrets
 
-## Install
+Do not commit real passwords or salts. Copy the matching example file to a gitignored local file, edit it, and pass it as an extra `-f` values file.
+
+Dev:
 
 ```bash
-helm install wordpress ./helm/wordpress --namespace dev --create-namespace \
+cp helm/wordpress/values-dev.secrets.example.yaml helm/wordpress/values-dev.secrets.yaml
+```
+
+Prod:
+
+```bash
+cp helm/wordpress/values-prod.secrets.example.yaml helm/wordpress/values-prod.secrets.yaml
+```
+
+For dev, `mariadb.password` can stay empty to reuse `wordpress.dbPassword` for the `wpuser` MariaDB account. Set `mariadb.rootPassword` separately.
+
+## Install Or Upgrade
+
+Dev:
+
+```bash
+helm upgrade --install wordpress ./helm/wordpress --namespace dev --create-namespace \
   -f helm/wordpress/values-dev.yaml \
   -f helm/wordpress/values-dev.secrets.yaml
 ```
 
-## Override values
+Prod:
 
 ```bash
-helm install wordpress ./helm/wordpress --namespace dev --create-namespace \
-  --set image.tag=dev \
-  --set wordpress.dbPassword=supersecret \
-  --set ingress.hosts[0].host=dev.wp.cloud-ip.cc
+helm upgrade --install wordpress ./helm/wordpress --namespace prod --create-namespace \
+  -f helm/wordpress/values-prod.yaml \
+  -f helm/wordpress/values-prod.secrets.yaml
 ```
-
-For production, prefer a gitignored `values-dev.secrets.yaml` or CI secrets instead of `--set` in shell history.
 
 ## Persistence
 
-This chart can create a PersistentVolumeClaim for WordPress file storage and an optional MariaDB PVC.
-
-- WordPress PVC: `persistence.enabled=true`
-- MariaDB PVC: `mariadb.enabled=true`
-
-The defaults are:
+WordPress persistence is controlled by `persistence.enabled`. MariaDB persistence is created from the StatefulSet `volumeClaimTemplates` when `mariadb.enabled=true`.
 
 ```yaml
 persistence:
   enabled: true
-  accessModes:
-    - ReadWriteOnce
   size: 5Gi
-  storageClass: ""
 
 mariadb:
-  enabled: false
-  accessModes:
-    - ReadWriteOnce
+  enabled: true
   size: 8Gi
-  storageClass: ""
 ```
 
-## Upgrade
+## Validate
 
 ```bash
-helm upgrade wordpress ./helm/wordpress --namespace dev
+helm lint ./helm/wordpress -f helm/wordpress/values-dev.yaml -f helm/wordpress/values-dev.secrets.example.yaml
+helm template wordpress ./helm/wordpress --namespace dev -f helm/wordpress/values-dev.yaml -f helm/wordpress/values-dev.secrets.example.yaml
 ```
 
 ## Uninstall

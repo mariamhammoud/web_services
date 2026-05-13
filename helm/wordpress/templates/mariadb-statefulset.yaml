@@ -1,0 +1,77 @@
+{{- if .Values.mariadb.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "wordpress.mariadb.fullname" . }}
+  labels:
+    {{- include "wordpress.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mariadb
+spec:
+  serviceName: {{ include "wordpress.mariadb.fullname" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "wordpress.mariadb.fullname" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: mariadb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "wordpress.mariadb.fullname" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: mariadb
+        environment: {{ .Values.env.environment | quote }}
+      annotations:
+        checksum/secret: {{ include "wordpress.mariadbSecretChecksum" . }}
+    spec:
+      nodeSelector: {{- toYaml .Values.mariadb.nodeSelector | nindent 8 }}
+      tolerations: {{- toYaml .Values.mariadb.tolerations | nindent 8 }}
+      affinity: {{- toYaml .Values.mariadb.affinity | nindent 8 }}
+      containers:
+        - name: mariadb
+          image: "{{ .Values.mariadb.image.repository }}:{{ .Values.mariadb.image.tag }}"
+          imagePullPolicy: {{ .Values.mariadb.image.pullPolicy }}
+          ports:
+            - name: mysql
+              containerPort: {{ .Values.mariadb.service.port }}
+          env:
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "wordpress.mariadb.fullname" . }}-secret
+                  key: MARIADB_ROOT_PASSWORD
+            - name: MARIADB_DATABASE
+              value: {{ .Values.mariadb.database | quote }}
+            - name: MARIADB_USER
+              value: {{ .Values.mariadb.user | quote }}
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "wordpress.mariadb.fullname" . }}-secret
+                  key: MARIADB_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: mysql
+            initialDelaySeconds: {{ .Values.mariadb.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.mariadb.readinessProbe.periodSeconds }}
+          livenessProbe:
+            tcpSocket:
+              port: mysql
+            initialDelaySeconds: {{ .Values.mariadb.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.mariadb.livenessProbe.periodSeconds }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          {{- toYaml .Values.mariadb.accessModes | nindent 10 }}
+        resources:
+          requests:
+            storage: {{ .Values.mariadb.size }}
+        {{- if .Values.mariadb.storageClass }}
+        storageClassName: {{ .Values.mariadb.storageClass }}
+        {{- end }}
+{{- end }}

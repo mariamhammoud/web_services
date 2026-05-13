@@ -32,7 +32,7 @@ env:
   environment: dev
 
 wordpress:
-  # Override in values-dev / values-prod: use mariadb-0.mariadb:3306 when MariaDB runs as StatefulSet in the same namespace
+  # Override in environment values. For chart-managed MariaDB, use <release>-mariadb-0.<release>-mariadb:3306.
   dbHost: "192.168.100.11:3306"
   dbName: wordpress
   dbUser: wpuser
@@ -71,7 +71,27 @@ persistence:
 
 mariadb:
   enabled: false
+  image:
+    repository: mariadb
+    tag: "11.4"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3306
+  database: wordpress
+  user: wpuser
+  # Defaults to wordpress.dbPassword when left empty, so WordPress and MariaDB stay in sync.
+  password: ""
+  rootPassword: ""
   accessModes:
     - ReadWriteOnce
   size: 8Gi
   storageClass: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  readinessProbe:
+    initialDelaySeconds: 25
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 30

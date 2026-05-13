@@ -1,9 +1,6 @@
 wordpress-nginx-dev.tar
 
 # Local secrets (never commit)
-k8s/dev/secret.yaml
-k8s/dev/mariadb-secret.yaml
-k8s/dev/secret.env
 helm/wordpress/values-dev.secrets.yaml
 helm/wordpress/values-prod.secrets.yaml
 .env

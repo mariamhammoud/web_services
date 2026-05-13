@@ -17,12 +17,16 @@ if [[ ! -f "$BASE_DIR/app/docker/Dockerfile" ]]; then
   fail "Missing Dockerfile: $BASE_DIR/app/docker/Dockerfile"
 fi
 
-info "Validating Kubernetes YAML manifests"
-if command -v kubectl >/dev/null 2>&1; then
-  kubectl apply --dry-run=client -f "$BASE_DIR/k8s/dev" >/dev/null 2>&1 || fail "Kubernetes YAML validation failed for k8s/dev"
-  kubectl apply --dry-run=client -f "$BASE_DIR/k8s/prod" >/dev/null 2>&1 || fail "Kubernetes YAML validation failed for k8s/prod"
+info "Validating Helm chart"
+if command -v helm >/dev/null 2>&1; then
+  helm lint "$BASE_DIR/helm/wordpress" \
+    -f "$BASE_DIR/helm/wordpress/values-dev.yaml" \
+    -f "$BASE_DIR/helm/wordpress/values-dev.secrets.example.yaml" >/dev/null || fail "Helm lint failed for dev values"
+  helm lint "$BASE_DIR/helm/wordpress" \
+    -f "$BASE_DIR/helm/wordpress/values-prod.yaml" \
+    -f "$BASE_DIR/helm/wordpress/values-prod.secrets.example.yaml" >/dev/null || fail "Helm lint failed for prod values"
 else
-  fail "kubectl is required for YAML validation but was not found in PATH"
+  fail "helm is required for chart validation but was not found in PATH"
 fi
 
 info "Checking required environment variables"
