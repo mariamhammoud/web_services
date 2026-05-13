@@ -22,33 +22,65 @@ k3s servers can still schedule pods unless you taint them. The Helm values use n
 
 ## Cluster Setup
 
-1. Install k3s on the first VM as the server:
+Scripts in `scripts/` automate the same steps as the [k3s quick start](https://docs.k3s.io/quick-start). Clone this repo on each VM (or copy the scripts), then run as below. Extra server/agent flags can be passed via `INSTALL_K3S_EXEC` (see k3s install env docs).
 
-   ```bash
-   curl -sfL https://get.k3s.io | sh -s - server --write-kubeconfig-mode 644
-   ```
+### 1. Server (first node, e.g. `k8s-master` at `192.168.100.10`)
 
-2. Join each worker as an agent using the server token:
+```bash
+cd /path/to/web_services
+sudo bash scripts/k3s-install-server.sh
+```
 
-   ```bash
-   curl -sfL https://get.k3s.io | K3S_URL=https://192.168.100.10:6443 K3S_TOKEN="<NODE_TOKEN>" sh -s - agent
-   ```
+Equivalent one-liner:
 
-3. Label the workload nodes:
+```bash
+curl -sfL https://get.k3s.io | sh -s - server --write-kubeconfig-mode 644
+```
 
-   ```bash
-   kubectl label node k8s-worker-mariadb role=mariadb --overwrite
-   kubectl label node k8s-worker-wordpress role=wordpress --overwrite
-   ```
+### 2. Join token (server only, root)
 
-4. Apply optional cluster support resources:
+```bash
+sudo bash scripts/k3s-print-join-token.sh
+```
 
-   ```bash
-   kubectl apply -f k8s/namespaces.yaml
-   kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
-   ```
+The token is printed on **stdout** (one line); messages go to stderr so you can run `K3S_TOKEN=$(sudo bash scripts/k3s-print-join-token.sh)` on the server if you prefer. Copy the token for the next step (treat it like a password).
 
-   Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/cluster-issuer.yaml` and set `spec.acme.email` to your real email address.
+### 3. Agents (each worker, e.g. MariaDB and WordPress nodes)
+
+Replace `<NODE_TOKEN>` with the output from step 2. `K3S_URL` must be the server’s Kubernetes API URL (default k3s port `6443`).
+
+```bash
+cd /path/to/web_services
+sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<NODE_TOKEN>' bash scripts/k3s-install-agent.sh
+```
+
+Equivalent one-liner:
+
+```bash
+curl -sfL https://get.k3s.io | K3S_URL=https://192.168.100.10:6443 K3S_TOKEN="<NODE_TOKEN>" sh -s - agent
+```
+
+### 4. Label workload nodes
+
+Node names must match `kubectl get nodes` (hostname). Defaults match the table above; override if your workers use different names (for example from `docs/setup.md`):
+
+```bash
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml   # on the server, or use your kubeconfig
+bash scripts/k3s-label-nodes.sh k8s-worker-mariadb k8s-worker-wordpress
+```
+
+### 5. Apply optional cluster support resources
+
+```bash
+kubectl apply -f k8s/namespaces.yaml
+kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
+```
+
+Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/cluster-issuer.yaml` and set `spec.acme.email` to your real email address.
+
+### Recording completion
+
+When the cluster is up, `kubectl get nodes` should list the server and each agent **Ready**. You can paste that output into a GitHub issue or your runbook the same way as `scripts/verify-network-plan.sh` for networking.
 
 ## Deploy With Helm
 

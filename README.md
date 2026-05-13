@@ -2,6 +2,10 @@
 
 This repository deploys WordPress with Helm. The `k8s/` directory only contains optional cluster support resources such as namespaces and cert-manager configuration.
 
+## Kubernetes (k3s)
+
+Install scripts live under `scripts/` (`k3s-install-server.sh`, `k3s-install-agent.sh`, `k3s-print-join-token.sh`, `k3s-label-nodes.sh`). See [k8s/README.md](k8s/README.md) for the full cluster setup flow.
+
 ## Helm
 
 The Helm chart is available at `helm/wordpress`.
