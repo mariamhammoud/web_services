@@ -7,7 +7,8 @@ metadata:
     app: wordpress
     environment: dev
 data:
-  WORDPRESS_DB_HOST: "192.168.100.11:3306"
+  # StatefulSet pod + headless Service in this namespace (see k8s/dev/mariadb.yaml)
+  WORDPRESS_DB_HOST: "mariadb-0.mariadb:3306"
   WORDPRESS_DB_NAME: "wordpress"
   WORDPRESS_DB_USER: "wpuser"
   WORDPRESS_TABLE_PREFIX: "wp_"

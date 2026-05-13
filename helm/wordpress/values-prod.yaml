@@ -29,6 +29,7 @@ env:
   environment: prod
 
 wordpress:
+  # MariaDB on DB VM (or set to mariadb-0.mariadb:3306 if you run StatefulSet in the prod namespace)
   dbHost: "192.168.100.11:3306"
   dbName: wordpress
   dbUser: wpuser

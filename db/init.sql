@@ -12,10 +12,6 @@ CREATE USER IF NOT EXISTS 'wpuser'@'%' IDENTIFIED BY 'wpuser';
 -- Grant all privileges on the wordpress database to the wpuser
 GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'%';
 
--- Grant additional privileges for WordPress functionality
-GRANT CREATE, ALTER, DROP, INSERT, UPDATE, DELETE, SELECT, REFERENCES, RELOAD
-    ON wordpress.* TO 'wpuser'@'%';
-
 -- Flush privileges to ensure changes take effect
 FLUSH PRIVILEGES;
 

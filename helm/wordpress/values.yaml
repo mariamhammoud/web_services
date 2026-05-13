@@ -32,6 +32,7 @@ env:
   environment: dev
 
 wordpress:
+  # Override in values-dev / values-prod: use mariadb-0.mariadb:3306 when MariaDB runs as StatefulSet in the same namespace
   dbHost: "192.168.100.11:3306"
   dbName: wordpress
   dbUser: wpuser

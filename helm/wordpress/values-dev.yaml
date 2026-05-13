@@ -29,7 +29,8 @@ env:
   environment: dev
 
 wordpress:
-  dbHost: "192.168.100.11:3306"
+  # In-cluster MariaDB StatefulSet (k8s/dev/mariadb.yaml); use node role=mariadb
+  dbHost: "mariadb-0.mariadb:3306"
   dbName: wordpress
   dbUser: wpuser
   dbTablePrefix: wp_
