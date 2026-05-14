@@ -79,6 +79,17 @@ kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
 
 Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/cluster-issuer.yaml` and set `spec.acme.email` to your real email address.
 
+### 6. (Optional) Install Argo CD on the WordPress worker
+
+After step 4 labels **`role=wordpress`** on the WordPress agent, install Argo CD so its pods schedule there (see [argocd/README.md](argocd/README.md)):
+
+```bash
+helm repo add argo https://argoproj.github.io/argo-helm && helm repo update
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+helm upgrade --install argocd argo/argo-cd --namespace argocd \
+  -f k8s/argocd/values-wordpress-node.yaml --wait
+```
+
 ### Recording completion
 
 When the cluster is up, `kubectl get nodes` should list the server and each agent **Ready**. You can paste that output into a GitHub issue or your runbook the same way as `scripts/verify-network-plan.sh` for networking.

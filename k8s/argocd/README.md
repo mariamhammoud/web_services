@@ -7,6 +7,7 @@ This folder adds **Argo CD `Application`** manifests so WordPress is deployed fr
 - A running Kubernetes cluster (this repo assumes [k3s](https://k3s.io/) elsewhere in `k8s/README.md`).
 - [Argo CD](https://argo-cd.readthedocs.io/) installed in the cluster (commonly namespace `argocd`).
 - Your application Git repository reachable from the cluster (HTTPS or SSH) and registered in Argo CD.
+- For the **three-node layout** in `k8s/README.md`, label workers first (`scripts/k3s-label-nodes.sh`) so `role=wordpress` exists on the WordPress node before applying the values below.
 
 ## Install Argo CD (Helm, typical)
 
@@ -16,8 +17,13 @@ On a machine with `kubectl` configured for the cluster:
 helm repo add argo https://argoproj.github.io/argo-helm
 helm repo update
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-helm upgrade --install argocd argo/argo-cd --namespace argocd --wait
+helm upgrade --install argocd argo/argo-cd --namespace argocd \
+  -f k8s/argocd/values-wordpress-node.yaml --wait
 ```
+
+**Scheduling:** `values-wordpress-node.yaml` sets **`global.nodeSelector`** to `role=wordpress` and `kubernetes.io/os: linux`, so every Argo CD workload (server, repo-server, controller, Redis, etc.) runs on the **same k3s agent as WordPress**, matching this repo’s node labels. To use another node, change or drop that file’s `nodeSelector` and re-run `helm upgrade`.
+
+If you already installed Argo CD without this file, add the same `-f k8s/argocd/values-wordpress-node.yaml` on the next **`helm upgrade --install`** so Deployments/StatefulSets pick up the selector (pods may reschedule).
 
 Follow upstream docs for **initial admin password**, **Ingress**, and **TLS**. For a quick UI tunnel:
 
