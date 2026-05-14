@@ -42,6 +42,9 @@ wordpress:
   dbHost: "192.168.100.11:3306"
   dbName: wordpress
   dbUser: wpuser
+  # If set, the chart does not create the WordPress Secret; use a pre-created Secret with the same keys
+  # (WORDPRESS_DB_PASSWORD, salts, etc.). Useful for Argo CD / External Secrets without committing secrets to Git.
+  existingSecret: ""
   # Set via values-dev.secrets.yaml / values-prod.secrets.yaml (gitignored) or --set; do not commit real values.
   dbPassword: ""
   dbTablePrefix: wp_

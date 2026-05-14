@@ -54,7 +54,7 @@ spec:
             - configMapRef:
                 name: {{ include "wordpress.fullname" . }}-config
             - secretRef:
-                name: {{ include "wordpress.fullname" . }}-secret
+                name: {{ include "wordpress.secretName" . }}
           {{- if .Values.persistence.enabled }}
           volumeMounts:
             - name: wordpress-data

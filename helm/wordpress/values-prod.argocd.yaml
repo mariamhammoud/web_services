@@ -1,0 +1,4 @@
+# Merge after values-prod.yaml for Argo CD: use a Secret created out-of-band (not from Git).
+# Create the Secret in namespace `prod` before syncing — see k8s/argocd/README.md.
+wordpress:
+  existingSecret: wordpress-helm-credentials

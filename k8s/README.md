@@ -7,6 +7,7 @@ This directory now only keeps cluster-level Kubernetes resources that are useful
 
 - `namespaces.yaml` - Optional namespace definitions for the cluster.
 - `cert-manager/` - Certificate management resources for issuing TLS certificates.
+- `argocd/` - Argo CD `Application` manifests and docs for GitOps deploys ([argocd/README.md](argocd/README.md)).
 
 ## Three-node Layout (Example, k3s)
 

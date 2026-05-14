@@ -32,7 +32,19 @@ environment: {{ .Values.env.environment | default "dev" }}
 {{- end -}}
 
 {{- define "wordpress.secretChecksum" -}}
+{{- if .Values.wordpress.existingSecret -}}
+{{- printf "external:%s" .Values.wordpress.existingSecret | sha256sum -}}
+{{- else -}}
 {{- printf "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n" .Values.wordpress.dbPassword .Values.wordpress.installAdminPassword .Values.wordpress.authKey .Values.wordpress.secureAuthKey .Values.wordpress.loggedInKey .Values.wordpress.nonceKey .Values.wordpress.authSalt .Values.wordpress.secureAuthSalt .Values.wordpress.loggedInSalt .Values.wordpress.nonceSalt | sha256sum -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "wordpress.secretName" -}}
+{{- if .Values.wordpress.existingSecret -}}
+{{- .Values.wordpress.existingSecret -}}
+{{- else -}}
+{{- printf "%s-secret" (include "wordpress.fullname" .) -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "wordpress.mariadbSecretChecksum" -}}

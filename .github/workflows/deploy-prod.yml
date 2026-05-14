@@ -1,0 +1,86 @@
+# Manual prod sync (Secrets + Argo CD). Automatic prod deploys after approval run in `.github/workflows/ci-cd.yml`.
+#
+# Repository secrets: same as deploy-dev.yml, plus prod Argo app name wordpress-prod.
+# Uses GitHub Environment "production" for approvals when run from ci-cd.yml.
+
+name: Deploy prod
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  ARGOCD_VERSION: v2.13.2
+
+jobs:
+  deploy:
+    name: Secrets + Argo CD sync (prod)
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v5
+
+      - name: Write kubeconfig
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          test -n "${KUBE_CONFIG}" || { echo "Missing secret KUBE_CONFIG" >&2; exit 1; }
+          echo "${KUBE_CONFIG}" | base64 -d > "${RUNNER_TEMP}/kubeconfig"
+          chmod 600 "${RUNNER_TEMP}/kubeconfig"
+          echo "KUBECONFIG=${RUNNER_TEMP}/kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Create image pull secret (registry)
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          REGISTRY_SERVER: ${{ vars.REGISTRY_SERVER }}
+        run: |
+          test -n "${REGISTRY_USERNAME}" || { echo "Missing secret REGISTRY_USERNAME" >&2; exit 1; }
+          test -n "${REGISTRY_TOKEN}" || { echo "Missing secret REGISTRY_TOKEN" >&2; exit 1; }
+          SERVER="${REGISTRY_SERVER:-ghcr.io}"
+          kubectl create secret docker-registry ghcr-credentials \
+            --docker-server="${SERVER}" \
+            --docker-username="${REGISTRY_USERNAME}" \
+            --docker-password="${REGISTRY_TOKEN}" \
+            --namespace=prod \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Apply WordPress credentials Secret (for Argo CD existingSecret)
+        env:
+          WORDPRESS_DB_PASSWORD: ${{ secrets.WORDPRESS_DB_PASSWORD }}
+        run: |
+          test -n "${WORDPRESS_DB_PASSWORD}" || { echo "Missing secret WORDPRESS_DB_PASSWORD" >&2; exit 1; }
+          python3 scripts/generate-helm-secrets-yaml.py k8s-secret --namespace prod \
+            | kubectl apply -f -
+
+      - name: Install Argo CD CLI
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/argocd \
+            "https://github.com/argoproj/argo-cd/releases/download/${ARGOCD_VERSION}/argocd-linux-amd64"
+          sudo install -m 0755 /tmp/argocd /usr/local/bin/argocd
+
+      - name: Log in to Argo CD and sync application
+        env:
+          ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}
+          ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
+          ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
+          if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
+            argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
+              app sync wordpress-prod --retry-limit 3
+          else
+            test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
+            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
+            argocd app sync wordpress-prod --retry-limit 3
+          fi
