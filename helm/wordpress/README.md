@@ -18,7 +18,7 @@ Repository **Secrets** (Settings → Secrets and variables → Actions):
 | `REGISTRY_USERNAME` | Registry user (GHCR: usually your **GitHub username**). |
 | `REGISTRY_TOKEN` | Classic PAT with **`read:packages`** for pulling private images. |
 | `WORDPRESS_DB_PASSWORD` | MySQL password for WordPress user `wpuser` (written into `wordpress-helm-credentials` Secret). |
-| `ARGOCD_SERVER` | Argo CD API URL on your GitOps host, e.g. `http://192.168.100.20:8080` or `https://192.168.100.20` (**grpc-web** / **--insecure** as in workflows). |
+| `ARGOCD_SERVER` | Argo CD API URL (in-cluster), e.g. `https://192.168.100.12:30443` (NodePort) or your Ingress URL (**grpc-web** / **--insecure** as in workflows). |
 | `ARGOCD_PASSWORD` | Argo CD **admin** password (from initial install secret), **unless** you use `ARGOCD_AUTH_TOKEN` instead. |
 | `ARGOCD_AUTH_TOKEN` | **Optional.** Long-lived Argo CD session token; if set, login with admin password is skipped. |
 

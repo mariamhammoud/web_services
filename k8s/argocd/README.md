@@ -1,0 +1,83 @@
+# Argo CD (in-cluster, Kubernetes)
+
+Argo CD runs **inside the k3s cluster** as Helm-managed workloads (not Docker Compose). Use **`kubectl`** from any admin host (e.g. `cicd` at `192.168.100.20` with `KUBECONFIG` pointing at the API on `.10`).
+
+## 1. Prerequisites
+
+- Cluster up; `kubectl get nodes` shows all nodes **Ready**.
+- Workers labeled: `bash scripts/k3s-label-nodes.sh` (WordPress node needs `role=wordpress` if you use `values.yaml` nodeSelector).
+- `helm` installed on the machine where you run commands.
+
+## 2. Install Argo CD (Helm)
+
+```bash
+export KUBECONFIG=/opt/argocd/kubeconfig   # or ~/.kube/config
+
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+
+helm upgrade --install argocd argo/argo-cd \
+  --namespace argocd \
+  --create-namespace \
+  -f k8s/argocd/values.yaml \
+  --wait
+```
+
+**Scheduling:** `values.yaml` sets `global.nodeSelector.role: wordpress` so Argo CD pods run on the WordPress worker. Remove or change that block to schedule elsewhere.
+
+**Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on any node IP (e.g. `http://192.168.100.12:30080` or master `.10`). For production, prefer **Ingress + TLS** and turn off `server.insecure`.
+
+Initial admin password:
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+Local UI without NodePort:
+
+```bash
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+# https://localhost:8080
+```
+
+## 3. Register Git and Applications
+
+1. UI → **Settings** → **Repositories** — add your repo (PAT if private).
+2. Edit **`repoURL`** / **`targetRevision`** in:
+   - `k8s/argocd/applications/wordpress-dev.yaml`
+   - `k8s/argocd/applications/wordpress-prod.yaml`
+3. Apply:
+
+```bash
+kubectl apply -f k8s/argocd/applications/wordpress-dev.yaml
+kubectl apply -f k8s/argocd/applications/wordpress-prod.yaml
+```
+
+## 4. Secrets before sync
+
+- `kubectl apply -f k8s/namespaces.yaml`
+- WordPress credentials: `k8s/examples/wordpress-helm-credentials.secret.example.yaml` or  
+  `python3 scripts/generate-helm-secrets-yaml.py k8s-secret --namespace dev | kubectl apply -f -`
+- Registry pull secret `ghcr-credentials` per namespace if images are private.
+
+Dev/prod Helm values already set `wordpress.existingSecret: wordpress-helm-credentials`.
+
+## 5. GitHub Actions
+
+Set **`ARGOCD_SERVER`** to a URL reachable from the runner (e.g. `https://192.168.100.12:30443` with NodePort, or your Ingress hostname). Use **`--grpc-web --insecure`** if TLS is self-signed or HTTP NodePort as configured.
+
+| Secret | Purpose |
+|--------|---------|
+| `KUBE_CONFIG` | Base64 kubeconfig (for applying Secrets) |
+| `ARGOCD_SERVER` | Argo CD API URL |
+| `ARGOCD_PASSWORD` or `ARGOCD_AUTH_TOKEN` | Login |
+| `REGISTRY_*`, `WORDPRESS_DB_PASSWORD` | Deploy jobs |
+
+Do **not** run `helm upgrade` for the same release from Actions if Argo owns it — workflows only refresh Secrets and `argocd app sync`.
+
+## 6. Do not use Docker Compose for Argo CD
+
+This repo does **not** ship `docker/argocd/`. If you previously scaled in-cluster Argo to zero for Compose, reinstall with the Helm command above (step 2).

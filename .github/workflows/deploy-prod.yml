@@ -1,4 +1,4 @@
-# Manual prod sync (Secrets + Argo CD on external host, e.g. 192.168.100.20). Auto prod: ci-cd.yml.
+# Manual prod sync (Secrets + Argo CD in-cluster). Auto prod: ci-cd.yml.
 #
 # Repository secrets: same as deploy-dev.yml, plus prod Argo app name wordpress-prod.
 # Uses GitHub Environment "production" for approvals when run from ci-cd.yml.

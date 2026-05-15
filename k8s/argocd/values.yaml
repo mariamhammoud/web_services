@@ -1,0 +1,15 @@
+# Optional overrides for the official argo-cd Helm chart.
+# Install: see k8s/argocd/README.md
+
+global:
+  nodeSelector:
+    kubernetes.io/os: linux
+    role: wordpress
+
+server:
+  # Expose API/UI for LAN / CI (adjust or use Ingress instead).
+  service:
+    type: NodePort
+    nodePortHttp: 30080
+    nodePortHttps: 30443
+  insecure: true

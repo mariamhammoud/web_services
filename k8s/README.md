@@ -8,6 +8,7 @@ This directory now only keeps cluster-level Kubernetes resources that are useful
 - `namespaces.yaml` - Optional namespace definitions for the cluster.
 - `cert-manager/` - Certificate management resources for issuing TLS certificates.
 - `examples/` - Example manifests (e.g. WordPress credentials `Secret` for GitOps).
+- `argocd/` - Argo CD Helm values, `Application` manifests, install docs ([argocd/README.md](argocd/README.md)).
 
 ## Three-node Layout (Example, k3s)
 
@@ -79,7 +80,20 @@ kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
 
 Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/cluster-issuer.yaml` and set `spec.acme.email` to your real email address.
 
-**Argo CD** is hosted outside this repo (e.g. Docker on `192.168.100.20`). Register the cluster and `Application` resources there; CI uses `ARGOCD_SERVER` pointing at that host.
+### 6. Install Argo CD (in-cluster, Helm)
+
+From a host with `kubectl` (e.g. `cicd` / `192.168.100.20`):
+
+```bash
+export KUBECONFIG=/opt/argocd/kubeconfig
+helm repo add argo https://argoproj.github.io/argo-helm && helm repo update
+helm upgrade --install argocd argo/argo-cd --namespace argocd --create-namespace \
+  -f k8s/argocd/values.yaml --wait
+kubectl apply -f k8s/argocd/applications/wordpress-dev.yaml
+kubectl apply -f k8s/argocd/applications/wordpress-prod.yaml
+```
+
+Details: [argocd/README.md](argocd/README.md). **`192.168.100.20`** is for CI/admin (`kubectl`); Argo CD pods run **in the cluster**, not in Docker on that VM.
 
 ### Recording completion
 
