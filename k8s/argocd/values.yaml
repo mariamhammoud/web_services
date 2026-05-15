@@ -12,6 +12,13 @@ global:
     kubernetes.io/os: linux
     role: wordpress
 
+# Redis init container runs `argocd admin redis-initial-password` and needs the same SA as the
+# redis-secret-init Job (RBAC Role is bound to argocd-redis-secret-init, not namespace `default`).
+redis:
+  serviceAccount:
+    create: false
+    name: argocd-redis-secret-init
+
 server:
   # Expose API/UI for LAN / CI (adjust or use Ingress instead).
   service:
