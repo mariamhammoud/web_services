@@ -22,7 +22,8 @@ concurrency:
 
 env:
   ARGOCD_VERSION: v2.13.2
-  DOCKER_CONTEXT: app/docker
+  # Not named DOCKER_CONTEXT — that env var is reserved by the Docker CLI for named contexts.
+  IMAGE_BUILD_CONTEXT: app/docker
 
 jobs:
   test:
@@ -74,7 +75,7 @@ jobs:
       - name: Build Docker image (load locally for scan)
         uses: docker/build-push-action@v6
         with:
-          context: ${{ env.DOCKER_CONTEXT }}
+          context: ${{ env.IMAGE_BUILD_CONTEXT }}
           push: false
           load: true
           tags: |
