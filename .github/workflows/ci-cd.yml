@@ -3,8 +3,8 @@
 #
 # Configure a GitHub Environment named `production` with required reviewers for prod deploys.
 #
-# Secrets (deploy jobs): KUBE_CONFIG, REGISTRY_USERNAME, REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD,
-#   ARGOCD_SERVER (in-cluster API URL, e.g. https://<node-ip>:30443 or your Ingress host),
+# Secrets (deploy jobs): KUBE_CONFIG (raw kubeconfig YAML or base64 one-liner), REGISTRY_USERNAME,
+#   REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD, ARGOCD_SERVER (in-cluster API URL, e.g. https://<node-ip>:30443 or your Ingress host),
 #   and either ARGOCD_AUTH_TOKEN or ARGOCD_PASSWORD.
 # Optional variable: REGISTRY_SERVER (defaults to ghcr.io).
 
@@ -130,10 +130,21 @@ jobs:
         env:
           KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
         run: |
+          set -euo pipefail
           test -n "${KUBE_CONFIG}" || { echo "Missing secret KUBE_CONFIG" >&2; exit 1; }
-          echo "${KUBE_CONFIG}" | base64 -d > "${RUNNER_TEMP}/kubeconfig"
-          chmod 600 "${RUNNER_TEMP}/kubeconfig"
-          echo "KUBECONFIG=${RUNNER_TEMP}/kubeconfig" >> "$GITHUB_ENV"
+          KCFG="${RUNNER_TEMP}/kubeconfig"
+          TMP="$(mktemp)"
+          if printf '%s' "${KUBE_CONFIG}" | base64 -d > "${TMP}" 2>/dev/null \
+            && grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${TMP}"; then
+            mv "${TMP}" "${KCFG}"
+          else
+            rm -f "${TMP}"
+            printf '%s' "${KUBE_CONFIG}" > "${KCFG}"
+          fi
+          grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${KCFG}" \
+            || { echo "KUBE_CONFIG must be kubeconfig YAML or its base64 (single-line) encoding" >&2; exit 1; }
+          chmod 600 "${KCFG}"
+          echo "KUBECONFIG=${KCFG}" >> "$GITHUB_ENV"
 
       - name: Create image pull secret (registry)
         env:
@@ -212,10 +223,21 @@ jobs:
         env:
           KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
         run: |
+          set -euo pipefail
           test -n "${KUBE_CONFIG}" || { echo "Missing secret KUBE_CONFIG" >&2; exit 1; }
-          echo "${KUBE_CONFIG}" | base64 -d > "${RUNNER_TEMP}/kubeconfig"
-          chmod 600 "${RUNNER_TEMP}/kubeconfig"
-          echo "KUBECONFIG=${RUNNER_TEMP}/kubeconfig" >> "$GITHUB_ENV"
+          KCFG="${RUNNER_TEMP}/kubeconfig"
+          TMP="$(mktemp)"
+          if printf '%s' "${KUBE_CONFIG}" | base64 -d > "${TMP}" 2>/dev/null \
+            && grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${TMP}"; then
+            mv "${TMP}" "${KCFG}"
+          else
+            rm -f "${TMP}"
+            printf '%s' "${KUBE_CONFIG}" > "${KCFG}"
+          fi
+          grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${KCFG}" \
+            || { echo "KUBE_CONFIG must be kubeconfig YAML or its base64 (single-line) encoding" >&2; exit 1; }
+          chmod 600 "${KCFG}"
+          echo "KUBECONFIG=${KCFG}" >> "$GITHUB_ENV"
 
       - name: Create image pull secret (registry)
         env:

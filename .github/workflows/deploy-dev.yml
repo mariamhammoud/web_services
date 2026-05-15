@@ -1,7 +1,7 @@
 # GitHub Actions: push cluster secrets and trigger Argo CD sync (Helm is owned by Argo CD).
 #
 # Repository secrets:
-#   KUBE_CONFIG           — base64-encoded kubeconfig (single line)
+#   KUBE_CONFIG           — kubeconfig YAML or base64-encoded kubeconfig (single line)
 #   REGISTRY_USERNAME     — ghcr.io (or REGISTRY_SERVER) login
 #   REGISTRY_TOKEN        — classic PAT with read:packages for GHCR pull
 #   WORDPRESS_DB_PASSWORD — WordPress DB user password (also used in wordpress-helm-credentials Secret)
@@ -41,10 +41,21 @@ jobs:
         env:
           KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
         run: |
+          set -euo pipefail
           test -n "${KUBE_CONFIG}" || { echo "Missing secret KUBE_CONFIG" >&2; exit 1; }
-          echo "${KUBE_CONFIG}" | base64 -d > "${RUNNER_TEMP}/kubeconfig"
-          chmod 600 "${RUNNER_TEMP}/kubeconfig"
-          echo "KUBECONFIG=${RUNNER_TEMP}/kubeconfig" >> "$GITHUB_ENV"
+          KCFG="${RUNNER_TEMP}/kubeconfig"
+          TMP="$(mktemp)"
+          if printf '%s' "${KUBE_CONFIG}" | base64 -d > "${TMP}" 2>/dev/null \
+            && grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${TMP}"; then
+            mv "${TMP}" "${KCFG}"
+          else
+            rm -f "${TMP}"
+            printf '%s' "${KUBE_CONFIG}" > "${KCFG}"
+          fi
+          grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${KCFG}" \
+            || { echo "KUBE_CONFIG must be kubeconfig YAML or its base64 (single-line) encoding" >&2; exit 1; }
+          chmod 600 "${KCFG}"
+          echo "KUBECONFIG=${KCFG}" >> "$GITHUB_ENV"
 
       - name: Create image pull secret (registry)
         env:
