@@ -80,15 +80,21 @@ Do **not** run `helm upgrade` for the same release from Actions if Argo owns it 
 
 ## Troubleshooting Helm install (leftover `install.yaml`)
 
-Deleting namespace `argocd` does **not** remove **ClusterRoles**, **CRDs**, or webhooks from a prior `kubectl apply install.yaml`. Helm will fail with “cannot be imported” / missing `app.kubernetes.io/managed-by`.
+If Helm errors on **`applications.argoproj.io`** ownership, `k8s/argocd/values.yaml` uses **`crds.install: false`** so Helm does not try to adopt pre-installed CRDs.
 
-**Clean up, then Helm install:**
+If instead Helm errors on **ClusterRole** `argocd-*`, run a cluster cleanup then install:
 
 ```bash
 export KUBECONFIG=/opt/argocd/kubeconfig
 bash scripts/argocd-cleanup-manifest-install.sh
 sleep 10
 helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace -f k8s/argocd/values.yaml --wait
+```
+
+**Nuclear option:** delete all Argo CRDs (only if you have no `Application` objects to keep), set **`crds.install: true`** in `values.yaml`, then Helm install:
+
+```bash
+kubectl get crd -o name | grep argoproj.io | xargs -r kubectl delete
 ```
 
 WordPress namespaces **`dev`** and **`prod`** are unrelated to **`argocd`**.
