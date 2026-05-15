@@ -46,14 +46,14 @@ jobs:
           KCFG="${RUNNER_TEMP}/kubeconfig"
           TMP="$(mktemp)"
           if printf '%s' "${KUBE_CONFIG}" | base64 -d > "${TMP}" 2>/dev/null \
-            && grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${TMP}"; then
+            && kubectl --kubeconfig="${TMP}" config view >/dev/null 2>&1; then
             mv "${TMP}" "${KCFG}"
           else
             rm -f "${TMP}"
             printf '%s' "${KUBE_CONFIG}" > "${KCFG}"
           fi
-          grep -qE '^[[:space:]]*apiVersion:[[:space:]]*' "${KCFG}" \
-            || { echo "KUBE_CONFIG must be kubeconfig YAML or its base64 (single-line) encoding" >&2; exit 1; }
+          kubectl --kubeconfig="${KCFG}" config view >/dev/null 2>&1 \
+            || { echo "KUBE_CONFIG must be kubeconfig contents or base64 of it (kubectl cannot parse file)" >&2; exit 1; }
           chmod 600 "${KCFG}"
           echo "KUBECONFIG=${KCFG}" >> "$GITHUB_ENV"
 
