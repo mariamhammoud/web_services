@@ -30,6 +30,8 @@ env:
   environment: dev
 
 wordpress:
+  # Pre-created Secret (e.g. from Actions or kubectl); chart does not render templates/secret.yaml.
+  existingSecret: wordpress-helm-credentials
   # Empty uses the chart-managed MariaDB StatefulSet hostname.
   dbHost: ""
   dbName: wordpress

@@ -18,7 +18,7 @@ Repository **Secrets** (Settings → Secrets and variables → Actions):
 | `REGISTRY_USERNAME` | Registry user (GHCR: usually your **GitHub username**). |
 | `REGISTRY_TOKEN` | Classic PAT with **`read:packages`** for pulling private images. |
 | `WORDPRESS_DB_PASSWORD` | MySQL password for WordPress user `wpuser` (written into `wordpress-helm-credentials` Secret). |
-| `ARGOCD_SERVER` | Argo CD API URL, e.g. `https://argocd.example.com` (same host you use in the browser; **grpc-web** is used from Actions). |
+| `ARGOCD_SERVER` | Argo CD API URL on your GitOps host, e.g. `http://192.168.100.20:8080` or `https://192.168.100.20` (**grpc-web** / **--insecure** as in workflows). |
 | `ARGOCD_PASSWORD` | Argo CD **admin** password (from initial install secret), **unless** you use `ARGOCD_AUTH_TOKEN` instead. |
 | `ARGOCD_AUTH_TOKEN` | **Optional.** Long-lived Argo CD session token; if set, login with admin password is skipped. |
 
@@ -61,9 +61,9 @@ cp helm/wordpress/values-prod.secrets.example.yaml helm/wordpress/values-prod.se
 
 For dev, `mariadb.password` can stay empty to reuse `wordpress.dbPassword` for the `wpuser` MariaDB account. Set `mariadb.rootPassword` separately.
 
-### Argo CD (`wordpress.existingSecret`)
+### GitOps secrets (`wordpress.existingSecret`)
 
-For GitOps without committing secrets, set **`wordpress.existingSecret`** to the name of a **pre-created** `Secret` in the release namespace (same keys as `templates/secret.yaml`). Use **`values-dev.argocd.yaml`** / **`values-prod.argocd.yaml`** plus [k8s/argocd/README.md](../k8s/argocd/README.md).
+Dev and prod values set **`wordpress.existingSecret: wordpress-helm-credentials`**. Create that `Secret` per namespace before sync (see `k8s/examples/wordpress-helm-credentials.secret.example.yaml` or `scripts/generate-helm-secrets-yaml.py k8s-secret`).
 
 ## Install Or Upgrade
 

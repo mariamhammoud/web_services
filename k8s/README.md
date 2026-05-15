@@ -7,7 +7,7 @@ This directory now only keeps cluster-level Kubernetes resources that are useful
 
 - `namespaces.yaml` - Optional namespace definitions for the cluster.
 - `cert-manager/` - Certificate management resources for issuing TLS certificates.
-- `argocd/` - Argo CD `Application` manifests and docs for GitOps deploys ([argocd/README.md](argocd/README.md)).
+- `examples/` - Example manifests (e.g. WordPress credentials `Secret` for GitOps).
 
 ## Three-node Layout (Example, k3s)
 
@@ -79,16 +79,7 @@ kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
 
 Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/cluster-issuer.yaml` and set `spec.acme.email` to your real email address.
 
-### 6. (Optional) Install Argo CD on the WordPress worker
-
-After step 4 labels **`role=wordpress`** on the WordPress agent, install Argo CD so its pods schedule there (see [argocd/README.md](argocd/README.md)):
-
-```bash
-helm repo add argo https://argoproj.github.io/argo-helm && helm repo update
-kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-helm upgrade --install argocd argo/argo-cd --namespace argocd \
-  -f k8s/argocd/values-wordpress-node.yaml --wait
-```
+**Argo CD** is hosted outside this repo (e.g. Docker on `192.168.100.20`). Register the cluster and `Application` resources there; CI uses `ARGOCD_SERVER` pointing at that host.
 
 ### Recording completion
 
