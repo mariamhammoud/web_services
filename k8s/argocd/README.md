@@ -78,6 +78,25 @@ Set **`ARGOCD_SERVER`** to a URL reachable from the runner (e.g. `https://192.16
 
 Do **not** run `helm upgrade` for the same release from Actions if Argo owns it — workflows only refresh Secrets and `argocd app sync`.
 
-## 6. Do not use Docker Compose for Argo CD
+## Troubleshooting Helm install (leftover `install.yaml`)
+
+Deleting namespace `argocd` does **not** remove cluster-scoped **CRDs**. If Helm errors on `applications.argoproj.io` ownership, either:
+
+**A — Reuse existing CRDs (default in `values.yaml`):** `crds.install: false`, then:
+
+```bash
+helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace -f k8s/argocd/values.yaml --wait
+```
+
+**B — Clean slate:** remove Argo CRDs (only if you have no `Application` resources you need to keep), then set `crds.install: true` and install:
+
+```bash
+kubectl get crd -o name | grep argoproj | xargs kubectl delete
+helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace -f k8s/argocd/values.yaml --wait
+```
+
+WordPress namespaces **`dev`** and **`prod`** are unrelated to namespace **`argocd`**.
+
+## Do not use Docker Compose for Argo CD
 
 This repo does **not** ship `docker/argocd/`. If you previously scaled in-cluster Argo to zero for Compose, reinstall with the Helm command above (step 2).

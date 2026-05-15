@@ -1,6 +1,12 @@
 # Optional overrides for the official argo-cd Helm chart.
 # Install: see k8s/argocd/README.md
 
+# CRDs already exist if you previously ran kubectl apply install.yaml — keep false.
+# On a brand-new cluster with no Argo CRDs, set install: true.
+crds:
+  install: false
+  keep: true
+
 global:
   nodeSelector:
     kubernetes.io/os: linux
