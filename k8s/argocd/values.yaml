@@ -1,10 +1,11 @@
 # Optional overrides for the official argo-cd Helm chart.
 # Install: see k8s/argocd/README.md
 
-# pre-existing CRDs from kubectl apply install.yaml lack Helm labels — set false or Helm fails
-# to adopt. Keep CRDs as-is; only chart workloads go into release "argocd".
+# Install CRDs via Helm when the cluster has no argoproj.io CRDs (normal after a full uninstall).
+# If CRDs were applied earlier with kubectl install.yaml and Helm owns the workloads, set install: false
+# to avoid adoption errors.
 crds:
-  install: false
+  install: true
   keep: true
 
 global:

@@ -10,8 +10,11 @@ Argo CD runs **inside the k3s cluster** as Helm-managed workloads (not Docker Co
 
 ## 2. Install Argo CD (Helm)
 
+Run from **cicd** (or any host) with a kubeconfig whose `server:` URL reaches the cluster API (for LAN k3s that is usually **`https://192.168.100.10:6443`**, not `localhost:8080`). On the control plane you can use `KUBECONFIG=/etc/rancher/k3s/k3s.yaml` instead.
+
 ```bash
-export KUBECONFIG=/opt/argocd/kubeconfig   # or ~/.kube/config
+cd ~/web_services   # or the path where this repo is cloned
+export KUBECONFIG=/opt/argocd/kubeconfig   # or ~/.kube/config pointing at the API
 
 helm repo add argo https://argoproj.github.io/argo-helm
 helm repo update
@@ -24,6 +27,8 @@ helm upgrade --install argocd argo/argo-cd \
   -f k8s/argocd/values.yaml \
   --wait
 ```
+
+After a **full uninstall** (CRDs removed), keep **`crds.install: true`** in `values.yaml` so Helm recreates `*.argoproj.io` CRDs. If CRDs already exist from another method and Helm errors on ownership, set **`crds.install: false`** and align with `scripts/argocd-cleanup-manifest-install.sh` / docs.
 
 **Scheduling:** `values.yaml` sets `global.nodeSelector.role: wordpress` so Argo CD pods run on the WordPress worker. Remove or change that block to schedule elsewhere.
 
