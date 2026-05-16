@@ -1,9 +1,8 @@
-# Optional second values file when Argo is behind nginx/ingress TLS termination.
-# Copy to values-edge-url.yaml (gitignored locally if you prefer), set url, then:
+# Optional override if the public URL differs from k8s/argocd/values.yaml.
 #   helm upgrade argocd argo/argo-cd -n argocd -f k8s/argocd/values.yaml -f values-edge-url.yaml --wait
 #
 # url MUST match exactly what users type in the browser (scheme + host + port if non-443).
 
 configs:
   cm:
-    url: "https://argocd.example.com:8443"
+    url: "https://argocd.wp.cloud-ip.cc:8443"

@@ -22,10 +22,21 @@ redis:
     create: false
     name: argocd-redis-secret-init
 
+# Option B: Argo terminates TLS using secret argocd-server-tls (certbot / cert-manager).
+# Create the secret before or after first install: scripts/argocd-install-server-tls-secret.sh
+# Guide: k8s/argocd/edge/OPTION-B-TLS.md
+configs:
+  params:
+    server.insecure: "false"
+  cm:
+    url: "https://argocd.wp.cloud-ip.cc:8443"
+
 server:
   # Expose API/UI for LAN / CI (adjust or use Ingress instead).
   service:
     type: NodePort
     nodePortHttp: 30080
     nodePortHttps: 30443
-  insecure: true
+  # Use existing argocd-server-tls secret (do not embed PEM in Helm values).
+  certificateSecret:
+    enabled: false
