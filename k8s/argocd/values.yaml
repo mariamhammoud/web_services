@@ -11,7 +11,9 @@ crds:
 global:
   nodeSelector:
     kubernetes.io/os: linux
-    role: wordpress
+    # Schedule Argo CD on the cicd worker (requires: kubectl label node cicd role=cicd --overwrite).
+    # To use k8s-worker-wordpress instead: role: wordpress (and bash scripts/k3s-label-nodes.sh).
+    role: cicd
 
 # Redis init container runs `argocd admin redis-initial-password` and needs the same SA as the
 # redis-secret-init Job (RBAC Role is bound to argocd-redis-secret-init, not namespace `default`).

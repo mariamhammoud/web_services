@@ -5,7 +5,15 @@ Argo CD runs **inside the k3s cluster** as Helm-managed workloads (not Docker Co
 ## 1. Prerequisites
 
 - Cluster up; `kubectl get nodes` shows all nodes **Ready**.
-- Workers labeled: `bash scripts/k3s-label-nodes.sh` (WordPress node needs `role=wordpress` if you use `values.yaml` nodeSelector).
+- **`cicd` joined as a k3s agent** and labeled for Argo CD scheduling:
+
+```bash
+kubectl label node cicd role=cicd --overwrite
+```
+
+  If you put a **`NoSchedule` taint** on `cicd`, add matching **tolerations** in the Helm chart or Argo CD pods will stay **Pending**.
+
+- WordPress workers still use `scripts/k3s-label-nodes.sh` (`role=mariadb` / `role=wordpress`); that is independent of Argo’s `role=cicd` label.
 - `helm` installed on the machine where you run commands.
 
 ## 2. Install Argo CD (Helm)
@@ -30,9 +38,16 @@ helm upgrade --install argocd argo/argo-cd \
 
 After a **full uninstall** (CRDs removed), keep **`crds.install: true`** in `values.yaml` so Helm recreates `*.argoproj.io` CRDs. If CRDs already exist from another method and Helm errors on ownership, set **`crds.install: false`** and align with `scripts/argocd-cleanup-manifest-install.sh` / docs.
 
-**Scheduling:** `values.yaml` sets `global.nodeSelector.role: wordpress` so Argo CD pods run on the WordPress worker. Remove or change that block to schedule elsewhere.
+**Scheduling:** `k8s/argocd/values.yaml` sets **`global.nodeSelector.role: cicd`** so Argo CD runs on the **`cicd`** node (after `kubectl label node cicd role=cicd`). To run on **`k8s-worker-wordpress`** instead, set **`role: wordpress`** there and ensure that node is labeled. To allow any node, remove the **`role:`** line under `global.nodeSelector`.
 
-**Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on any node IP (e.g. `http://192.168.100.12:30080` or master `.10`). For production, prefer **Ingress + TLS** and turn off `server.insecure`.
+**Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on a node IP (with Argo on **`cicd`**, use e.g. **`http://192.168.100.20:30080`** or **`https://192.168.100.20:30443`**). For production, prefer **Ingress + TLS** and turn off `server.insecure`.
+
+**Health check after install:**
+
+```bash
+kubectl get pods -n argocd -o wide
+kubectl describe node cicd | sed -n '/Conditions:/,/Addresses/p'
+```
 
 Initial admin password:
 
@@ -85,7 +100,7 @@ Do **not** run `helm upgrade` for the same release from Actions if Argo owns it 
 
 ## Troubleshooting Helm install (leftover `install.yaml`)
 
-If Helm errors on **`applications.argoproj.io`** ownership, `k8s/argocd/values.yaml` uses **`crds.install: false`** so Helm does not try to adopt pre-installed CRDs.
+If Helm errors on **`applications.argoproj.io`** ownership and CRDs were applied outside Helm, set **`crds.install: false`** in `values.yaml` so Helm does not try to adopt those CRDs.
 
 If instead Helm errors on **ClusterRole** `argocd-*`, run a cluster cleanup then install:
 
