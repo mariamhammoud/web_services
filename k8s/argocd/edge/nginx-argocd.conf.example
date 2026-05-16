@@ -1,0 +1,44 @@
+# Nginx on Proxmox (or any edge host) — TLS termination + HTTP→HTTPS for Argo CD.
+#
+# Prerequisites:
+# 1) DNS A record: YOUR_FQDN → 51.158.200.91 (Let's Encrypt does not issue for bare IPs with HTTP-01).
+# 2) certbot (or acme.sh): obtain certs, then set paths below (often /etc/letsencrypt/live/YOUR_FQDN/).
+# 3) DNAT public :443 and :80 to THIS nginx host (or listen on 8443 and keep your existing :443 for WordPress).
+# 4) Argo CD: keep server.insecure: true in Helm; nginx talks HTTP to Argo NodePort 30080 on cicd.
+# 5) Helm: merge k8s/argocd/values-edge-url.example.yaml so argocd-cm url matches the browser URL.
+#
+# Install: copy to /etc/nginx/sites-available/argocd, symlink sites-enabled, nginx -t && systemctl reload nginx
+
+# Redirect all HTTP to HTTPS (adjust listen if you only expose 80 on vmbr0)
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name YOUR_FQDN;
+    return 301 https://$host:8443$request_uri;
+}
+
+server {
+    listen 8443 ssl http2;
+    listen [::]:8443 ssl http2;
+    server_name YOUR_FQDN;
+
+    ssl_certificate     /etc/letsencrypt/live/YOUR_FQDN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/YOUR_FQDN/privkey.pem;
+    # ssl_trusted_certificate /etc/letsencrypt/live/YOUR_FQDN/chain.pem;  # optional OCSP stapling
+
+    # Argo CD UI + API (insecure NodePort HTTP on cicd)
+    location / {
+        proxy_pass http://192.168.100.20:30080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}

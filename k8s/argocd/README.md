@@ -42,6 +42,24 @@ After a **full uninstall** (CRDs removed), keep **`crds.install: true`** in `val
 
 **Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on a node IP (with Argo on **`cicd`**, use e.g. **`http://192.168.100.20:30080`** or **`https://192.168.100.20:30443`**). For production, prefer **Ingress + TLS** and turn off `server.insecure`.
 
+### Public HTTPS (Proxmox / nginx) — HTTP→HTTPS and a real certificate
+
+If you DNAT **`https://PUBLIC_IP:8443`** to Argo’s NodePort, the browser still sees **Argo’s self-signed** cert (or cleartext if you use HTTP NodePort). For **HTTP→HTTPS redirect** and a **trusted** certificate:
+
+1. Create a **DNS name** (e.g. `argocd.example.com`) pointing to **`51.158.200.91`**. **Let’s Encrypt does not issue for a bare public IP** with normal HTTP-01.
+2. On the edge host (Proxmox or a tiny VM), run **certbot** (or **acme.sh**) for that hostname and install **nginx** (or Caddy/Traefik) using the generated **`fullchain.pem` / `privkey.pem`**.
+3. Use **`k8s/argocd/edge/nginx-argocd.conf.example`**: nginx listens **`:8443` ssl**, redirects **`:80` → `https://$host:8443$request_uri`**, and **`proxy_pass`** to **`http://192.168.100.20:30080`** (keep **`server.insecure: true`** in Helm so Argo serves HTTP to nginx).
+4. Merge **`k8s/argocd/values-edge-url.example.yaml`** (copy, set **`configs.cm.url`** to the same **`https://fqdn:8443`**) so Argo CD’s **`url`** matches the browser and redirects/OIDC stay correct:
+
+```bash
+helm upgrade argocd argo/argo-cd -n argocd \
+  -f k8s/argocd/values.yaml \
+  -f k8s/argocd/values-edge-url.example.yaml \
+  --wait
+```
+
+**Hairpin:** LAN clients curling **`https://PUBLIC_IP:8443`** may not hit **`-i vmbr0`** DNAT; use the **DNS name** or **`https://192.168.100.20:30443`** internally.
+
 **Health check after install:**
 
 ```bash
