@@ -32,9 +32,9 @@ ingress:
       hosts:
         - dev.wp.cloud-ip.cc
 
+# TLS via Ingress annotation (cert-manager.io/cluster-issuer in values.yaml) + ingress-shim only.
+# Do not enable chart Certificate — it duplicates dev-wordpress-tls and keeps Argo Degraded.
 certManager:
-  # false: ingress-shim creates Certificate from Ingress annotation (one cert per secret).
-  # true would duplicate wordpress-dev-wordpress-tls and conflict with dev-wordpress-tls.
   enabled: false
   clusterIssuer: letsencrypt-prod
 
