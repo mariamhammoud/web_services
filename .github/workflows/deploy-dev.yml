@@ -41,22 +41,7 @@ jobs:
       - name: Write kubeconfig
         env:
           KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
-        run: |
-          set -euo pipefail
-          test -n "${KUBE_CONFIG}" || { echo "Missing secret KUBE_CONFIG" >&2; exit 1; }
-          KCFG="${RUNNER_TEMP}/kubeconfig"
-          TMP="$(mktemp)"
-          if printf '%s' "${KUBE_CONFIG}" | base64 -d > "${TMP}" 2>/dev/null \
-            && kubectl --kubeconfig="${TMP}" config view >/dev/null 2>&1; then
-            mv "${TMP}" "${KCFG}"
-          else
-            rm -f "${TMP}"
-            printf '%s' "${KUBE_CONFIG}" > "${KCFG}"
-          fi
-          kubectl --kubeconfig="${KCFG}" config view >/dev/null 2>&1 \
-            || { echo "KUBE_CONFIG must be kubeconfig contents or base64 of it (kubectl cannot parse file)" >&2; exit 1; }
-          chmod 600 "${KCFG}"
-          echo "KUBECONFIG=${KCFG}" >> "$GITHUB_ENV"
+        run: bash scripts/gha-write-kubeconfig.sh "${RUNNER_TEMP}/kubeconfig"
 
       - name: Create image pull secret (registry)
         env:
