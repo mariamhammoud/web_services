@@ -33,7 +33,9 @@ ingress:
         - dev.wp.cloud-ip.cc
 
 certManager:
-  enabled: true
+  # false: ingress-shim creates Certificate from Ingress annotation (one cert per secret).
+  # true would duplicate wordpress-dev-wordpress-tls and conflict with dev-wordpress-tls.
+  enabled: false
   clusterIssuer: letsencrypt-prod
 
 env:
