@@ -1,5 +1,14 @@
 replicaCount: 1
 
+image:
+  repository: ghcr.io/mariamhammoud/wordpress-nginx
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# Requires: kubectl create secret docker-registry ghcr-credentials ... -n dev
+imagePullSecrets:
+  - name: ghcr-credentials
+
 service:
   type: ClusterIP
   port: 80

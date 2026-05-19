@@ -7,6 +7,9 @@ image:
   tag: latest
   pullPolicy: IfNotPresent
 
+# For private GHCR images: create Secret ghcr-credentials in the namespace, then list it here.
+imagePullSecrets: []
+
 nameOverride: ""
 fullnameOverride: ""
 
