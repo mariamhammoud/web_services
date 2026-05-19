@@ -47,6 +47,18 @@ environment: {{ .Values.env.environment | default "dev" }}
 {{- end -}}
 {{- end -}}
 
+{{- define "wordpress.mariadbSecretName" -}}
+{{- if .Values.mariadb.existingSecret -}}
+{{- .Values.mariadb.existingSecret -}}
+{{- else -}}
+{{- printf "%s-secret" (include "wordpress.mariadb.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "wordpress.mariadbSecretChecksum" -}}
+{{- if .Values.mariadb.existingSecret -}}
+{{- printf "external:%s" .Values.mariadb.existingSecret | sha256sum -}}
+{{- else -}}
 {{- printf "%s\n%s\n" (default .Values.wordpress.dbPassword .Values.mariadb.rootPassword) (default .Values.wordpress.dbPassword .Values.mariadb.password) | sha256sum -}}
+{{- end -}}
 {{- end -}}

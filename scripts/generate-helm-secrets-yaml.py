@@ -17,6 +17,10 @@ Usage — Helm values file (gitignored):
 Usage — Kubernetes Secret manifest to stdout (for Argo CD + GitHub Actions):
   WORDPRESS_DB_PASSWORD=... \\
     python3 scripts/generate-helm-secrets-yaml.py k8s-secret --namespace dev [--name wordpress-helm-credentials]
+
+Usage — MariaDB Secret (chart mariadb.existingSecret; requires MYSQL_ROOT_PASSWORD):
+  WORDPRESS_DB_PASSWORD=... MYSQL_ROOT_PASSWORD=... \\
+    python3 scripts/generate-helm-secrets-yaml.py mariadb-k8s-secret --namespace dev
 """
 from __future__ import annotations
 
@@ -89,6 +93,32 @@ def cmd_helm(out: Path) -> None:
         pass
 
 
+def cmd_mariadb_k8s_secret(namespace: str, name: str) -> None:
+    db_pass = os.environ.get("WORDPRESS_DB_PASSWORD", "")
+    root_pass = os.environ.get("MYSQL_ROOT_PASSWORD", "")
+    if not db_pass or not root_pass:
+        print(
+            "WORDPRESS_DB_PASSWORD and MYSQL_ROOT_PASSWORD must be set for mariadb-k8s-secret mode",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    lines = [
+        "apiVersion: v1",
+        "kind: Secret",
+        "metadata:",
+        f"  name: {name}",
+        f"  namespace: {namespace}",
+        "  annotations:",
+        '    helm.sh/resource-policy: keep',
+        "type: Opaque",
+        "stringData:",
+        f"  MARIADB_ROOT_PASSWORD: {_yaml_double_quoted(root_pass)}",
+        f"  MARIADB_PASSWORD: {_yaml_double_quoted(db_pass)}",
+        "",
+    ]
+    sys.stdout.write("\n".join(lines))
+
+
 def cmd_k8s_secret(namespace: str, name: str) -> None:
     db_pass = os.environ.get("WORDPRESS_DB_PASSWORD", "")
     if not db_pass:
@@ -119,9 +149,13 @@ def main() -> None:
     p_helm = sub.add_parser("helm", help="Write Helm values secrets YAML file")
     p_helm.add_argument("output", type=Path, help="Path to values-*.secrets.yaml")
 
-    p_k8s = sub.add_parser("k8s-secret", help="Print Kubernetes Secret manifest (stdout)")
+    p_k8s = sub.add_parser("k8s-secret", help="Print WordPress credentials Secret manifest (stdout)")
     p_k8s.add_argument("--namespace", required=True)
     p_k8s.add_argument("--name", default="wordpress-helm-credentials")
+
+    p_mdb = sub.add_parser("mariadb-k8s-secret", help="Print MariaDB Secret manifest (stdout)")
+    p_mdb.add_argument("--namespace", required=True)
+    p_mdb.add_argument("--name", default="wordpress-mariadb-secret")
 
     args = parser.parse_args()
 
@@ -129,6 +163,8 @@ def main() -> None:
         cmd_helm(args.output)
     elif args.command == "k8s-secret":
         cmd_k8s_secret(args.namespace, args.name)
+    elif args.command == "mariadb-k8s-secret":
+        cmd_mariadb_k8s_secret(args.namespace, args.name)
     else:
         parser.error("unknown command")
 

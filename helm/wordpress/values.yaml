@@ -88,6 +88,8 @@ persistence:
 
 mariadb:
   enabled: false
+  # If set, chart does not create the MariaDB Secret (use GitHub Actions / kubectl). Name must match release default: <release>-mariadb-secret.
+  existingSecret: ""
   image:
     repository: mariadb
     tag: "11.4"

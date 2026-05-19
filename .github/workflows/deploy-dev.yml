@@ -4,7 +4,8 @@
 #   KUBE_CONFIG           — kubeconfig YAML or base64-encoded kubeconfig (single line)
 #   REGISTRY_USERNAME     — ghcr.io (or REGISTRY_SERVER) login
 #   REGISTRY_TOKEN        — classic PAT with read:packages for GHCR pull
-#   WORDPRESS_DB_PASSWORD — WordPress DB user password (also used in wordpress-helm-credentials Secret)
+#   WORDPRESS_DB_PASSWORD — WordPress DB user password (wordpress-helm-credentials + MariaDB wpuser)
+#   MYSQL_ROOT_PASSWORD   — MariaDB root password (wordpress-mariadb-secret)
 #   ARGOCD_SERVER         — Argo CD API URL (in-cluster NodePort/Ingress; grpc-web / insecure as in workflow)
 #   ARGOCD_PASSWORD       — Argo CD admin password (initial password from install) OR use a session token flow below
 #
@@ -79,6 +80,16 @@ jobs:
         run: |
           test -n "${WORDPRESS_DB_PASSWORD}" || { echo "Missing secret WORDPRESS_DB_PASSWORD" >&2; exit 1; }
           python3 scripts/generate-helm-secrets-yaml.py k8s-secret --namespace dev \
+            | kubectl apply -f -
+
+      - name: Apply MariaDB credentials Secret (for Argo CD mariadb.existingSecret)
+        env:
+          WORDPRESS_DB_PASSWORD: ${{ secrets.WORDPRESS_DB_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: |
+          test -n "${WORDPRESS_DB_PASSWORD}" || { echo "Missing secret WORDPRESS_DB_PASSWORD" >&2; exit 1; }
+          test -n "${MYSQL_ROOT_PASSWORD}" || { echo "Missing secret MYSQL_ROOT_PASSWORD" >&2; exit 1; }
+          python3 scripts/generate-helm-secrets-yaml.py mariadb-k8s-secret --namespace dev \
             | kubectl apply -f -
 
       - name: Install Argo CD CLI

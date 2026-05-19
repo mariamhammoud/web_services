@@ -4,7 +4,7 @@
 # Configure a GitHub Environment named `production` with required reviewers for prod deploys.
 #
 # Secrets (deploy jobs): KUBE_CONFIG (raw kubeconfig YAML or base64 one-liner), REGISTRY_USERNAME,
-#   REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD, ARGOCD_SERVER (in-cluster API URL, e.g. https://<node-ip>:30443 or your Ingress host),
+#   REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD, MYSQL_ROOT_PASSWORD, ARGOCD_SERVER (in-cluster API URL, e.g. https://<node-ip>:30443 or your Ingress host),
 #   and either ARGOCD_AUTH_TOKEN or ARGOCD_PASSWORD.
 # Optional variable: REGISTRY_SERVER (defaults to ghcr.io).
 
@@ -168,6 +168,16 @@ jobs:
         run: |
           test -n "${WORDPRESS_DB_PASSWORD}" || { echo "Missing secret WORDPRESS_DB_PASSWORD" >&2; exit 1; }
           python3 scripts/generate-helm-secrets-yaml.py k8s-secret --namespace dev \
+            | kubectl apply -f -
+
+      - name: Apply MariaDB credentials Secret (for Argo CD mariadb.existingSecret)
+        env:
+          WORDPRESS_DB_PASSWORD: ${{ secrets.WORDPRESS_DB_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: |
+          test -n "${WORDPRESS_DB_PASSWORD}" || { echo "Missing secret WORDPRESS_DB_PASSWORD" >&2; exit 1; }
+          test -n "${MYSQL_ROOT_PASSWORD}" || { echo "Missing secret MYSQL_ROOT_PASSWORD" >&2; exit 1; }
+          python3 scripts/generate-helm-secrets-yaml.py mariadb-k8s-secret --namespace dev \
             | kubectl apply -f -
 
       - name: Install Argo CD CLI

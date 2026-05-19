@@ -42,7 +42,7 @@ spec:
             - name: MARIADB_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "wordpress.mariadb.fullname" . }}-secret
+                  name: {{ include "wordpress.mariadbSecretName" . }}
                   key: MARIADB_ROOT_PASSWORD
             - name: MARIADB_DATABASE
               value: {{ .Values.mariadb.database | quote }}
@@ -51,7 +51,7 @@ spec:
             - name: MARIADB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "wordpress.mariadb.fullname" . }}-secret
+                  name: {{ include "wordpress.mariadbSecretName" . }}
                   key: MARIADB_PASSWORD
           readinessProbe:
             tcpSocket:

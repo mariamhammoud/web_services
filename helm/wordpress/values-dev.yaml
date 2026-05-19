@@ -65,6 +65,8 @@ affinity: {}
 
 mariadb:
   enabled: true
+  # Populated by GitHub Actions (scripts/generate-helm-secrets-yaml.py mariadb-k8s-secret); not stored in Git.
+  existingSecret: wordpress-mariadb-secret
   image:
     repository: ghcr.io/mariamhammoud/mariadb
     tag: dev
