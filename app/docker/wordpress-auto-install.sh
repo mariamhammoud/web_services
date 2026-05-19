@@ -19,9 +19,24 @@ wp_as_www() {
   su -m www-data -s /bin/sh -c "cd /var/www/html && $*"
 }
 
+db_reachable() {
+  php -r '
+$host = getenv("WORDPRESS_DB_HOST") ?: "localhost";
+$port = 3306;
+if (str_contains($host, ":")) {
+    [$host, $port] = explode(":", $host, 2);
+}
+$user = getenv("WORDPRESS_DB_USER") ?: "wpuser";
+$pass = getenv("WORDPRESS_DB_PASSWORD") ?: "";
+$name = getenv("WORDPRESS_DB_NAME") ?: "wordpress";
+$mysqli = @new mysqli($host, $user, $pass, $name, (int) $port);
+exit($mysqli->connect_error ? 1 : 0);
+'
+}
+
 echo "WORDPRESS_AUTO_INSTALL is enabled; waiting for database..."
 for attempt in $(seq 1 90); do
-  if wp_as_www "wp db check" >/dev/null 2>&1; then
+  if db_reachable; then
     echo "Database is reachable (attempt ${attempt})."
     break
   fi

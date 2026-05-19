@@ -2,7 +2,7 @@ FROM wordpress:php8.2-fpm
 
 RUN set -eux; \
   apt-get update; \
-  apt-get install -y --no-install-recommends nginx supervisor; \
+  apt-get install -y --no-install-recommends nginx supervisor default-mysql-client; \
   rm -rf /var/lib/apt/lists/*
 
 RUN rm -f /etc/nginx/sites-enabled/default \
