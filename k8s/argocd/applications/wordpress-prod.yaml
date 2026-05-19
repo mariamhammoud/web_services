@@ -9,7 +9,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL:https://github.com/mariamhammoud/web_services.git
+    repoURL: https://github.com/mariamhammoud/web_services.git
     targetRevision: main
     path: helm/wordpress
     helm:
