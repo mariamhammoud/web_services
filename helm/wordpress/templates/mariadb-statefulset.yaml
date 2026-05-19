@@ -24,6 +24,10 @@ spec:
       annotations:
         checksum/secret: {{ include "wordpress.mariadbSecretChecksum" . }}
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       nodeSelector: {{- toYaml .Values.mariadb.nodeSelector | nindent 8 }}
       tolerations: {{- toYaml .Values.mariadb.tolerations | nindent 8 }}
       affinity: {{- toYaml .Values.mariadb.affinity | nindent 8 }}

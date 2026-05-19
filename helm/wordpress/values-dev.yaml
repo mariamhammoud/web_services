@@ -65,5 +65,9 @@ affinity: {}
 
 mariadb:
   enabled: true
+  image:
+    repository: ghcr.io/mariamhammoud/mariadb
+    tag: dev
+    pullPolicy: IfNotPresent
   nodeSelector:
     role: mariadb
