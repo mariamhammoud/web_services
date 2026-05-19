@@ -1,0 +1,11 @@
+{{- if and .Values.ingress.enabled .Values.ingress.proxySetHeaders.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wordpress.fullname" . }}-proxy-headers
+  labels:
+    {{- include "wordpress.labels" . | nindent 4 }}
+data:
+  X-Forwarded-Proto: {{ .Values.ingress.proxySetHeaders.xForwardedProto | quote }}
+  X-Forwarded-Host: {{ .Values.ingress.proxySetHeaders.xForwardedHost | quote }}
+{{- end }}

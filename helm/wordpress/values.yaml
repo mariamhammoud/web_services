@@ -17,6 +17,11 @@ service:
 ingress:
   enabled: true
   ingressClassName: nginx
+  # Sets X-Forwarded-* via ConfigMap (no configuration-snippet; works with snippet annotations disabled).
+  proxySetHeaders:
+    enabled: false
+    xForwardedProto: https
+    xForwardedHost: ""
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"

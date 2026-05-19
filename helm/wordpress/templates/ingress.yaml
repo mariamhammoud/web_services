@@ -6,6 +6,9 @@ metadata:
   labels:
     {{- include "wordpress.labels" . | nindent 4 }}
   annotations:
+    {{- if and .Values.ingress.proxySetHeaders.enabled }}
+    nginx.ingress.kubernetes.io/proxy-set-headers: {{ include "wordpress.fullname" . }}-proxy-headers
+    {{- end }}
     {{- toYaml .Values.ingress.annotations | nindent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.ingressClassName }}
