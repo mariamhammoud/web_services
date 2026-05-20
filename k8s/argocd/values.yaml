@@ -11,7 +11,7 @@ crds:
 global:
   nodeSelector:
     kubernetes.io/os: linux
-    # Schedule Argo CD on the cicd worker (requires: kubectl label node cicd role=cicd --overwrite).
+    # Schedule Argo CD on the cicd worker (requires: kubectl label node k8s-worker-cicd role=cicd --overwrite).
     # To use k8s-worker-wordpress instead: role: wordpress (and bash scripts/k3s-label-nodes.sh).
     role: cicd
 

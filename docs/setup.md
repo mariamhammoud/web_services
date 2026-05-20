@@ -14,8 +14,38 @@ This document describes the static IP networking plan for all virtual machines i
 |-------------|-------|-----------|------------------|----------------|------------------|--------|
 | k8s-master  | 101   | ens18     | 192.168.100.10/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
 | k8s-worker1 | 102   | ens18     | 192.168.100.11/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
-| cicd        | 103   | ens18     | 192.168.100.20/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
-| monitoring  | 104   | ens18     | 192.168.100.30/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+| k8s-worker-cicd | 103 | ens18     | 192.168.100.20/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+| k8s-worker-monitoring | 104 | ens18 | 192.168.100.30/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+
+## Proxmox VM display names and guest hostnames
+
+On the Proxmox host (`qm list` should match VM IDs below):
+
+```bash
+qm set 103 --name k8s-worker-cicd
+qm set 104 --name k8s-worker-monitoring
+```
+
+**`192.168.100.20` (cicd)** — OS hostname and k3s node name should be **`k8s-worker-cicd`** (`kubectl get nodes`). If the guest still shows `cicd`, from **k8s-master**:
+
+```bash
+bash scripts/set-node-hostname-via-k8s.sh k8s-worker-cicd k8s-worker-cicd
+```
+
+**`192.168.100.30` (monitoring)** — set guest hostname before joining k3s (console or SSH from a host that has keys, e.g. Proxmox):
+
+```bash
+# on the monitoring VM (copy the script from this repo first)
+sudo bash bootstrap-monitoring-vm.sh
+```
+
+With **qemu-guest-agent** installed in the VM, from Proxmox:
+
+```bash
+qm guest exec 104 -- hostnamectl set-hostname k8s-worker-monitoring
+```
+
+After the monitoring VM joins k3s as a node named **`k8s-worker-monitoring`**, you can also run `scripts/set-node-hostname-via-k8s.sh` from **k8s-master** (same pattern as cicd).
 
 ## Verify VMs match this plan
 
@@ -43,8 +73,8 @@ Update this section when VMs are created in Proxmox and reachable, then commit s
 |-------------|-------|------------------|--------------------|----------------------|
 | k8s-master  | 101   | 192.168.100.10   | [x]                | [x]                  |
 | k8s-worker1 | 102   | 192.168.100.11   | [x]                | [x]                  |
-| cicd        | 103   | 192.168.100.20   | [x]                | [x]                  |
-| monitoring  | 104   | 192.168.100.30   | [x]                | [x]                  |
+| k8s-worker-cicd | 103 | 192.168.100.20   | [x]                | [x]                  |
+| k8s-worker-monitoring | 104 | 192.168.100.30   | [x]                | [x]                  |
 
 ## Netplan Configuration Example
 Each VM uses Ubuntu Server with netplan. Example for k8s-master:

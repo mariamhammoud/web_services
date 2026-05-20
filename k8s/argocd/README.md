@@ -1,17 +1,17 @@
 # Argo CD (in-cluster, Kubernetes)
 
-Argo CD runs **inside the k3s cluster** as Helm-managed workloads (not Docker Compose). Use **`kubectl`** from any admin host (e.g. `cicd` at `192.168.100.20` with `KUBECONFIG` pointing at the API on `.10`).
+Argo CD runs **inside the k3s cluster** as Helm-managed workloads (not Docker Compose). Use **`kubectl`** from any admin host (e.g. `k8s-worker-cicd` at `192.168.100.20` with `KUBECONFIG` pointing at the API on `.10`).
 
 ## 1. Prerequisites
 
 - Cluster up; `kubectl get nodes` shows all nodes **Ready**.
-- **`cicd` joined as a k3s agent** and labeled for Argo CD scheduling:
+- **`k8s-worker-cicd` joined as a k3s agent** and labeled for Argo CD scheduling:
 
 ```bash
-kubectl label node cicd role=cicd --overwrite
+kubectl label node k8s-worker-cicd role=cicd --overwrite
 ```
 
-  If you put a **`NoSchedule` taint** on `cicd`, add matching **tolerations** in the Helm chart or Argo CD pods will stay **Pending**.
+  If you put a **`NoSchedule` taint** on `k8s-worker-cicd`, add matching **tolerations** in the Helm chart or Argo CD pods will stay **Pending**.
 
 - WordPress workers still use `scripts/k3s-label-nodes.sh` (`role=mariadb` / `role=wordpress`); that is independent of Argo’s `role=cicd` label.
 - `helm` installed on the machine where you run commands.
@@ -38,9 +38,9 @@ helm upgrade --install argocd argo/argo-cd \
 
 After a **full uninstall** (CRDs removed), keep **`crds.install: true`** in `values.yaml` so Helm recreates `*.argoproj.io` CRDs. If CRDs already exist from another method and Helm errors on ownership, set **`crds.install: false`** and align with `scripts/argocd-cleanup-manifest-install.sh` / docs.
 
-**Scheduling:** `k8s/argocd/values.yaml` sets **`global.nodeSelector.role: cicd`** so Argo CD runs on the **`cicd`** node (after `kubectl label node cicd role=cicd`). To run on **`k8s-worker-wordpress`** instead, set **`role: wordpress`** there and ensure that node is labeled. To allow any node, remove the **`role:`** line under `global.nodeSelector`.
+**Scheduling:** `k8s/argocd/values.yaml` sets **`global.nodeSelector.role: cicd`** so Argo CD runs on the **`k8s-worker-cicd`** node (after `kubectl label node k8s-worker-cicd role=cicd`). To run on **`k8s-worker-wordpress`** instead, set **`role: wordpress`** there and ensure that node is labeled. To allow any node, remove the **`role:`** line under `global.nodeSelector`.
 
-**Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on **`cicd`** (e.g. **`https://192.168.100.20:30443`** on LAN). Public URL: **`https://argocd.wp.cloud-ip.cc:8443`** (Proxmox DNAT **8443 → 30443**).
+**Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on **`k8s-worker-cicd`** (e.g. **`https://192.168.100.20:30443`** on LAN). Public URL: **`https://argocd.wp.cloud-ip.cc:8443`** (Proxmox DNAT **8443 → 30443**).
 
 ### Public HTTPS — Option B (TLS inside Argo, no nginx)
 
@@ -60,7 +60,7 @@ Alternatives: **nginx on cicd** (TLS termination in front of Argo) — **`CICD-N
 
 ```bash
 kubectl get pods -n argocd -o wide
-kubectl describe node cicd | sed -n '/Conditions:/,/Addresses/p'
+kubectl describe node k8s-worker-cicd | sed -n '/Conditions:/,/Addresses/p'
 ```
 
 Initial admin password:

@@ -82,7 +82,7 @@ Install cert-manager before applying the ClusterIssuer. Edit `k8s/cert-manager/c
 
 ### 6. Install Argo CD (in-cluster, Helm)
 
-From a host with `kubectl` (e.g. `cicd` / `192.168.100.20`):
+From a host with `kubectl` (e.g. `k8s-worker-cicd` / `192.168.100.20`):
 
 ```bash
 export KUBECONFIG=/opt/argocd/kubeconfig

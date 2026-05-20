@@ -9,8 +9,8 @@ DOC="$ROOT/docs/setup.md"
 declare -A NAMES=(
   ["192.168.100.10"]="k8s-master"
   ["192.168.100.11"]="k8s-worker1"
-  ["192.168.100.20"]="cicd"
-  ["192.168.100.30"]="monitoring"
+  ["192.168.100.20"]="k8s-worker-cicd"
+  ["192.168.100.30"]="k8s-worker-monitoring"
 )
 
 ok=0
