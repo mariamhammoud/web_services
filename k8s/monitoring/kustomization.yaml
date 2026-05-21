@@ -20,10 +20,12 @@ configMapGenerator:
   - name: prometheus-config
     files:
       - prometheus.yml=config/prometheus.yml
-  - name: grafana-provisioning
+  - name: grafana-datasources
     files:
-      - datasources/prometheus.yml=config/grafana-datasources.yaml
-      - dashboards/default.yml=config/grafana-dashboards.yaml
+      - prometheus.yml=config/grafana-datasources.yaml
+  - name: grafana-dashboards
+    files:
+      - default.yml=config/grafana-dashboards.yaml
 
 generatorOptions:
   disableNameSuffixHash: true
