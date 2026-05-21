@@ -6,6 +6,10 @@ Dev and prod share the same container image from `values.yaml` (default `wordpre
 
 When `certManager.enabled=true`, the chart creates cert-manager `Certificate` resources for the TLS entries in `ingress.tls`. The default values use the `letsencrypt-prod` ClusterIssuer.
 
+## Secrets management
+
+Architecture (assignment context, Vault/SSM alternatives, full flow): **[docs/secrets-management.md](../../docs/secrets-management.md)**.
+
 ## GitHub Actions secrets (deploy workflows)
 
 Deploy workflows **do not run `helm upgrade`**. **Argo CD** reconciles the Helm chart from Git; Actions **refresh cluster secrets** and **trigger** `argocd app sync`.
@@ -43,9 +47,9 @@ docker push ghcr.io/my-org/my-image:latest
 
 GHCR image paths must be **lowercase**. For private images, the deploy workflows use `REGISTRY_USERNAME` / `REGISTRY_TOKEN` to create the pull secret above.
 
-## Secrets
+## Secrets (local Helm)
 
-Do not commit real passwords or salts. Copy the matching example file to a gitignored local file, edit it, and pass it as an extra `-f` values file.
+Do not commit real passwords or salts. See **[docs/secrets-management.md](../../docs/secrets-management.md)** for the GitOps / CI path. Copy the matching example file to a gitignored local file, edit it, and pass it as an extra `-f` values file.
 
 Dev:
 

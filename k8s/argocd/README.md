@@ -92,6 +92,8 @@ kubectl apply -f k8s/argocd/applications/wordpress-prod.yaml
 
 ## 4. Secrets before sync
 
+Secrets architecture: [docs/secrets-management.md](../../docs/secrets-management.md).
+
 - `kubectl apply -f k8s/namespaces.yaml`
 - WordPress credentials: `k8s/examples/wordpress-helm-credentials.secret.example.yaml` or  
   `python3 scripts/generate-helm-secrets-yaml.py k8s-secret --namespace dev | kubectl apply -f -`

@@ -7,7 +7,7 @@ This directory now only keeps cluster-level Kubernetes resources that are useful
 
 - `namespaces.yaml` - Optional namespace definitions for the cluster.
 - `cert-manager/` - Certificate management resources for issuing TLS certificates.
-- `examples/` - Example manifests (e.g. WordPress credentials `Secret` for GitOps).
+- `examples/` - Example manifests (e.g. WordPress credentials `Secret` for GitOps). See [docs/secrets-management.md](../docs/secrets-management.md).
 - `argocd/` - Argo CD Helm values, `Application` manifests, install docs ([argocd/README.md](argocd/README.md)).
 
 ## Three-node Layout (Example, k3s)
