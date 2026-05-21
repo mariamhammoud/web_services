@@ -1,113 +1,138 @@
-# Monitoring on Kubernetes
+# Monitoring on Kubernetes (Option B)
 
-Prometheus and Grafana for the k3s cluster, scheduled on the monitoring worker (`k8s-worker-monitoring`, `role=monitoring`).
+In-cluster **Prometheus** + **Grafana** for the k3s cluster. Workloads run on **`k8s-worker-monitoring`** (`role=monitoring`). **hostPort** `3000` / `9090` keeps existing Proxmox DNAT (`13000` → Grafana) and LAN Prometheus access on **`192.168.100.30`**.
 
-Config and Grafana provisioning live under `monitoring/`; this directory adds Deployments, Services, PVCs, and RBAC.
+Config: `monitoring/prometheus/prometheus-k8s.yml`, Grafana provisioning under `monitoring/grafana/`.
 
 ## Prerequisites
 
-- k3s cluster with a node labeled `role=monitoring` (see below)
-- `kubectl` on an **admin** host (not required on `k8s-worker-monitoring`)
-- Grafana admin `Secret` (required before Grafana starts)
+1. **`k8s-worker-monitoring` joined as a k3s agent** (not Docker-only on that VM).
+2. Node label: `kubectl label node k8s-worker-monitoring role=monitoring --overwrite`
+3. **`kubectl`** on **k8s-master** or **k8s-worker-cicd** (`export KUBECONFIG=...`).
+4. Grafana admin **Secret** before Grafana starts.
 
-### Where to run `kubectl`
+### Join the monitoring VM to k3s (if not already)
 
-The monitoring VM only runs workloads (k3s agent). It does **not** ship with `kubectl` or a kubeconfig.
-
-Run cluster commands from **`k8s-master`** or **`k8s-worker-cicd`**:
+On **k8s-master**:
 
 ```bash
-# On k8s-master (control plane):
-export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-
-# On k8s-worker-cicd (CI / admin):
-export KUBECONFIG=/opt/argocd/kubeconfig   # or ~/.kube/config → https://192.168.100.10:6443
+sudo bash scripts/k3s-print-join-token.sh
 ```
 
-Then `kubectl get nodes` should list all nodes **Ready**.
-
-## 1. Label the monitoring node
-
-From **master** or **cicd** (with `KUBECONFIG` set as above):
+On **k8s-worker-monitoring**:
 
 ```bash
-kubectl label node k8s-worker-monitoring role=monitoring --overwrite
+sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<token>' bash scripts/k3s-install-agent.sh
 ```
 
-Or from the repo on that admin host:
+### Migrate from Docker Compose on the monitoring VM
+
+Stop the standalone stack so ports **3000** / **9090** are free for Kubernetes **hostPort**:
 
 ```bash
+# on k8s-worker-monitoring
+cd ~/web_services/monitoring
+docker compose down
+```
+
+Then deploy from an admin host (below). Proxmox DNAT **13000 → 3000** continues to work via the Grafana pod on `.30`.
+
+## Deploy
+
+Run **only on k8s-master or k8s-worker-cicd** (not on the monitoring VM unless you configure `KUBECONFIG`).
+
+```bash
+# admin host (master or cicd)
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml   # or /opt/argocd/kubeconfig
 cd ~/web_services
-bash scripts/k3s-label-nodes.sh k8s-worker-mariadb k8s-worker-wordpress k8s-worker-monitoring
-```
+git pull origin dev    # must include k8s/monitoring/
 
-## 2. Create Grafana credentials
+kubectl label node k8s-worker-monitoring role=monitoring --overwrite
+kubectl label node k8s-worker-cicd role=cicd --overwrite
 
-```bash
 cp k8s/monitoring/examples/grafana-admin.secret.example.yaml /tmp/grafana-admin.secret.yaml
-# Edit admin-password, then:
+# edit admin-password, then:
 kubectl apply -f /tmp/grafana-admin.secret.yaml
 rm /tmp/grafana-admin.secret.yaml
+
+kubectl apply -k k8s/monitoring
+kubectl -n monitoring get pods -o wide
+kubectl -n monitoring get svc
 ```
 
-## 3. Deploy
+`kubectl label ... not labeled` means the label **already matched** — that is OK.
+
+Wait until pods are **Running** (Prometheus, Grafana, kube-state-metrics on `.30`; node-exporter on **every** node).
+
+## What gets scraped
+
+| Job | Source |
+|-----|--------|
+| `prometheus` | Self |
+| `kube-state-metrics` | Cluster object metrics (deployments, pods, nodes, …) |
+| `node-exporter` | CPU/RAM/disk on **each** k3s node |
+| `kubernetes-pods` | Pods with `prometheus.io/scrape: "true"` |
+| `kubernetes-services` | Services with `prometheus.io/scrape: "true"` |
+
+Reload after editing `prometheus-k8s.yml`:
 
 ```bash
-kubectl apply -k k8s/monitoring
-kubectl -n monitoring get pods,svc,pvc
+kubectl -n monitoring rollout restart deployment/prometheus
 ```
 
 ## Access
 
-**Port-forward (no Ingress):**
+| Where | URL |
+|-------|-----|
+| LAN | `http://192.168.100.30:3000` (Grafana), `http://192.168.100.30:9090` (Prometheus) |
+| Public (Proxmox) | `http://51.158.200.91:13000` (Grafana only; Prometheus not on **19090**) |
+
+**Port-forward** (optional):
 
 ```bash
 kubectl -n monitoring port-forward svc/grafana 3000:3000
 kubectl -n monitoring port-forward svc/prometheus 9090:9090
 ```
 
-| Service    | URL (via port-forward)   |
-|------------|--------------------------|
-| Grafana    | http://localhost:3000    |
-| Prometheus | http://localhost:9090    |
+## Grafana dashboards (import by ID)
 
-**Ingress (optional):**
+| ID | Use |
+|----|-----|
+| **3662** | Prometheus stats |
+| **1860** | Node Exporter Full |
+| **15757** | Kubernetes / Views (kube-state-metrics) |
 
-1. Edit `k8s/monitoring/ingress.yaml` — set the Grafana hostname.
-2. Set `root-url` in `grafana-env-configmap.yaml` to `https://<your-host>`.
-3. Add `ingress.yaml` to `kustomization.yaml` `resources`, then `kubectl apply -k k8s/monitoring`.
+**Explore** → check `up`, `kube_pod_status_phase`, `node_cpu_seconds_total`.
 
-## Prometheus discovery
+## Integrate WordPress / Argo / ingress
 
-`monitoring/prometheus/prometheus-k8s.yml` scrapes:
+Add annotations on the **Pod** or **Service** template (Helm `values.yaml`):
 
-- Prometheus itself
-- Pods and Services with annotations:
-  - `prometheus.io/scrape: "true"`
-  - `prometheus.io/port: "8080"` (your metrics port)
-  - `prometheus.io/path: "/metrics"` (optional)
-
-Reload after ConfigMap changes:
-
-```bash
-kubectl -n monitoring rollout restart deployment/prometheus
-# or: curl -X POST http://localhost:9090/-/reload  (with port-forward)
+```yaml
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "10254"
+  prometheus.io/path: "/metrics"
 ```
 
-## Argo CD
+Examples to wire next:
 
-Apply the Application (edit `repoURL` / `targetRevision` first):
+- **ingress-nginx** controller metrics (port **10254**)
+- **Argo CD** application controller metrics Service
+- **blackbox** probes for `https://wp.cloud-ip.cc` (optional manifest)
+
+## Argo CD
 
 ```bash
 kubectl apply -f k8s/argocd/applications/monitoring.yaml
 ```
 
-Create the `grafana-admin` Secret out-of-band (or sealed-secrets); do not commit real credentials.
+Create `grafana-admin` Secret out-of-band; do not commit real passwords.
 
 ## Remove
 
 ```bash
 kubectl delete -k k8s/monitoring
-# PVCs are removed with the stack unless you keep them:
-# kubectl -n monitoring get pvc
 ```
+
+To go back to Docker-only on the monitoring VM: `kubectl delete -k k8s/monitoring`, then `cd monitoring && docker compose up -d`.

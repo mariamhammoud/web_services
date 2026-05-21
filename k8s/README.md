@@ -97,20 +97,21 @@ kubectl apply -f k8s/argocd/applications/wordpress-prod.yaml
 
 Details: [argocd/README.md](argocd/README.md). **`192.168.100.20`** is for CI/admin (`kubectl`); Argo CD pods run **in the cluster**, not in Docker on that VM.
 
-### 7. Monitoring (Prometheus + Grafana)
+### 7. Monitoring (Prometheus + Grafana in-cluster)
 
-Create the Grafana admin secret, then apply the Kustomize overlay:
+Requires **`k8s-worker-monitoring`** as a k3s agent (`role=monitoring`). Includes **kube-state-metrics**, **node-exporter**, and Kubernetes service discovery.
 
 ```bash
+# Stop Docker Compose on the monitoring VM first if migrating (ports 3000/9090)
 cp k8s/monitoring/examples/grafana-admin.secret.example.yaml /tmp/grafana-admin.secret.yaml
 # Edit admin-password, then:
 kubectl apply -f /tmp/grafana-admin.secret.yaml && rm /tmp/grafana-admin.secret.yaml
 kubectl apply -k k8s/monitoring
 ```
 
-Or sync via Argo CD: `kubectl apply -f k8s/argocd/applications/monitoring.yaml` (after editing `repoURL` / `targetRevision`).
+Or Argo CD: `kubectl apply -f k8s/argocd/applications/monitoring.yaml`.
 
-Full steps: [monitoring/README.md](monitoring/README.md).
+Guides: [monitoring/README.md](monitoring/README.md) · [docs/monitoring-integration.md](../docs/monitoring-integration.md).
 
 ### Recording completion
 

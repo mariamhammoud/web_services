@@ -4,8 +4,8 @@ Shared config (`prometheus/`, `grafana/provisioning/`) for **Docker Compose** or
 
 | Platform | Guide |
 |----------|--------|
-| Kubernetes (recommended for this cluster) | [k8s/monitoring/README.md](../k8s/monitoring/README.md) |
-| Docker Compose (standalone on the monitoring VM) | Below |
+| **Kubernetes (recommended)** | [k8s/monitoring/README.md](../k8s/monitoring/README.md) · [Integration checklist](../docs/monitoring-integration.md) |
+| Docker Compose (VM without k3s) | Below |
 
 ## Docker Compose
 

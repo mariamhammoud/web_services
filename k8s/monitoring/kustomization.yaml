@@ -5,6 +5,8 @@ namespace: monitoring
 
 resources:
   - namespace.yaml
+  - kube-state-metrics.yaml
+  - node-exporter.yaml
   - prometheus-rbac.yaml
   - prometheus-pvc.yaml
   - prometheus-deployment.yaml
@@ -17,11 +19,11 @@ resources:
 configMapGenerator:
   - name: prometheus-config
     files:
-      - prometheus.yml=../../monitoring/prometheus/prometheus-k8s.yml
+      - prometheus.yml=config/prometheus.yml
   - name: grafana-provisioning
     files:
-      - datasources/prometheus.yml=../../monitoring/grafana/provisioning/datasources/prometheus.yml
-      - dashboards/default.yml=../../monitoring/grafana/provisioning/dashboards/default.yml
+      - datasources/prometheus.yml=config/grafana-datasources.yaml
+      - dashboards/default.yml=config/grafana-dashboards.yaml
 
 generatorOptions:
   disableNameSuffixHash: true
