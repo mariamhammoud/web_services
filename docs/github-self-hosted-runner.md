@@ -33,6 +33,11 @@ GitHub: **Settings → Actions → Runners** — runner **Idle**.
 | `WORDPRESS_DB_PASSWORD` | WordPress + MariaDB user |
 | `MYSQL_ROOT_PASSWORD` | Dev MariaDB root (deploy-dev / ci-cd deploy-dev only) |
 
+## Self-hosted notes
+
+- Deploy jobs install `argocd` to `~/.local/bin` (no `sudo`; the runner service runs as `vm`).
+- Ensure `python3` is installed: `sudo apt install -y python3` (one-time on the VM).
+
 ## Verify after push
 
 1. Push to `dev` → **Actions** → **CI/CD** → all jobs green, especially **Deploy to dev**.
