@@ -8,6 +8,8 @@ from urllib.request import Request, urlopen
 
 import pytest
 
+pytestmark = pytest.mark.integration
+
 ROOT = Path(__file__).resolve().parent.parent
 K8S_DIR = ROOT / "k8s"
 DOCKERFILE_PATH = ROOT / "app" / "docker" / "Dockerfile"
@@ -50,15 +52,10 @@ def test_kubernetes_yaml_is_valid():
     yaml_files = sorted(str(path) for path in K8S_DIR.rglob("*.yaml") if path.is_file())
     assert yaml_files, "No Kubernetes YAML files found under k8s/"
 
-    yamllint_bin = shutil.which("yamllint")
     kubeconform_bin = shutil.which("kubeconform")
 
     if kubeconform_bin is None:
         pytest.skip("kubeconform is not installed; install it to validate Kubernetes manifests")
-
-    # yamllint is optional - skip for now since it's not properly installed
-    # if yamllint_bin is not None:
-    #     run_command([yamllint_bin, "-d", "relaxed", "-c", "{extends: default, rules: {line-length: {max: 200}}}"] + yaml_files)
 
     run_command([kubeconform_bin, "-summary", "-strict", "-skip", "ClusterIssuer"] + yaml_files)
 

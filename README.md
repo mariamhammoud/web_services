@@ -40,8 +40,30 @@ helm upgrade --install wordpress ./helm/wordpress --namespace prod --create-name
   -f helm/wordpress/values-prod.secrets.yaml
 ```
 
-Validate the chart:
+Validate the chart and run unit tests (same as CI):
+
+```bash
+bash scripts/ci-test.sh
+```
+
+Lint only (no pytest):
 
 ```bash
 bash scripts/ci-lint.sh
+```
+
+### Testing
+
+| Command | What it runs |
+|---------|----------------|
+| `bash scripts/ci-test.sh` | Lint + Helm validation + **unit tests** (CI default) |
+| `pytest` | Unit tests only (`pytest.ini` selects `-m unit`) |
+| `pytest -m integration` | Deployment smoke tests (env vars + optional live URLs) |
+| `bash tests/run_smoke_tests.sh` | Bash smoke tests against a running site |
+
+Integration tests need a configured environment:
+
+```bash
+source tests/set_test_env.sh
+pytest -m integration
 ```
