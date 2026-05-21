@@ -51,6 +51,11 @@ if (getenv('WORDPRESS_HOME') && strpos(getenv('WORDPRESS_HOME'), 'https') === 0)
     if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
         $_SERVER['HTTPS'] = 'on';
     }
+    // Stale non-Secure cookies from an old HTTP install can keep admin/toolbar on http URLs in normal Chrome.
+    if (!headers_sent()) {
+        ini_set('session.cookie_secure', '1');
+        ini_set('session.cookie_httponly', '1');
+    }
 }
 
 
