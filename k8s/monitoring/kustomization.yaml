@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+resources:
+  - namespace.yaml
+  - prometheus-rbac.yaml
+  - prometheus-pvc.yaml
+  - prometheus-deployment.yaml
+  - prometheus-service.yaml
+  - grafana-pvc.yaml
+  - grafana-env-configmap.yaml
+  - grafana-deployment.yaml
+  - grafana-service.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml=../../monitoring/prometheus/prometheus-k8s.yml
+  - name: grafana-provisioning
+    files:
+      - datasources/prometheus.yml=../../monitoring/grafana/provisioning/datasources/prometheus.yml
+      - dashboards/default.yml=../../monitoring/grafana/provisioning/dashboards/default.yml
+
+generatorOptions:
+  disableNameSuffixHash: true

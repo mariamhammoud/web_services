@@ -5,6 +5,8 @@ helm/wordpress/values-dev.secrets.yaml
 helm/wordpress/values-prod.secrets.yaml
 .env
 .env.local
+monitoring/.env
+k8s/monitoring/grafana-admin.secret.yaml
 
 # Python cache files
 __pycache__/

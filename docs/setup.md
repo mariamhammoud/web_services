@@ -7,6 +7,7 @@ This document describes the static IP networking plan for all virtual machines i
 ## Proxmox Node
 - **Bridge vmbr0**: Public interface, external IP `51.158.200.91/24`
 - **Bridge vmbr1**: Private LAN, gateway `192.168.100.1/24`
+- **Inbound DNAT** (WordPress, Argo CD, Grafana, Prometheus): [proxmox-nat.md](proxmox-nat.md) — `post-up` rules for `/etc/network/interfaces`
 
 ## VM Networking Plan
 
