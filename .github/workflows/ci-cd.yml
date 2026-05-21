@@ -114,7 +114,7 @@ jobs:
   deploy-dev:
     name: Deploy to dev (Argo CD)
     needs: build-scan-push
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     env:
       IMAGE_REPOSITORY: ${{ needs.build-scan-push.outputs.image_repository }}
       IMAGE_TAG: ${{ github.sha }}
@@ -201,7 +201,7 @@ jobs:
     name: Deploy to prod (Argo CD, manual approval)
     needs: deploy-dev
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     environment: production
     env:
       IMAGE_REPOSITORY: ${{ needs.build-scan-push.outputs.image_repository }}

@@ -29,7 +29,7 @@ env:
 jobs:
   deploy:
     name: Secrets + Argo CD sync (dev)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Check out repository
