@@ -4,7 +4,7 @@
 # Configure a GitHub Environment named `production` with required reviewers for prod deploys.
 #
 # Secrets (deploy jobs): KUBE_CONFIG (raw kubeconfig YAML or base64 one-liner), REGISTRY_USERNAME,
-#   REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD, MYSQL_ROOT_PASSWORD, ARGOCD_SERVER (in-cluster API URL, e.g. https://<node-ip>:30443 or your Ingress host),
+#   REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD, MYSQL_ROOT_PASSWORD, ARGOCD_SERVER (host:port for CLI, e.g. 192.168.100.20:30443 — no https://),
 #   and either ARGOCD_AUTH_TOKEN or ARGOCD_PASSWORD.
 # Optional variable: REGISTRY_SERVER (defaults to ghcr.io).
 
@@ -182,6 +182,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
+          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
           if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
             argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
@@ -262,6 +265,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
+          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
           if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
             argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \

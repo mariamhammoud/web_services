@@ -6,7 +6,7 @@
 #   REGISTRY_TOKEN        — classic PAT with read:packages for GHCR pull
 #   WORDPRESS_DB_PASSWORD — WordPress DB user password (wordpress-helm-credentials + MariaDB wpuser)
 #   MYSQL_ROOT_PASSWORD   — MariaDB root password (wordpress-mariadb-secret)
-#   ARGOCD_SERVER         — Argo CD API URL (in-cluster NodePort/Ingress; grpc-web / insecure as in workflow)
+#   ARGOCD_SERVER         — host:port (e.g. 192.168.100.20:30443, no https://) for argocd CLI --grpc-web --insecure
 #   ARGOCD_PASSWORD       — Argo CD admin password (initial password from install) OR use a session token flow below
 #
 # Optional: ARGOCD_AUTH_TOKEN — if set, used instead of admin login (long-lived token you create in Argo CD UI)
@@ -94,6 +94,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
+          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
             argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
               app sync wordpress-dev --retry-limit 3

@@ -89,6 +89,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
+          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
+          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
             argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
               app sync wordpress-prod --retry-limit 3
