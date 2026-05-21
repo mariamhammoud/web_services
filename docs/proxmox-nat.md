@@ -27,6 +27,19 @@ Proxmox only **DNAT**s inbound traffic; each VM runs its own app (nginx, Argo, D
 
 **Hairpin:** From inside `192.168.100.0/24`, `http://51.158.200.91:…` may not work; use the LAN URLs above.
 
+**Browser shows “Not secure” on LAN but TLS tests pass on `192.168.100.12`:** Your PC resolves `wp.cloud-ip.cc` to `51.158.200.91`. Without hairpin NAT, `:443` to that IP from inside the LAN can fail or fall back to HTTP (Chrome labels HTTP as “Not secure”). Fixes:
+
+1. **Quick (one PC):** `/etc/hosts` → `192.168.100.12 wp.cloud-ip.cc dev.wp.cloud-ip.cc`
+2. **LAN DNS:** Internal zone pointing those names to `192.168.100.12`
+3. **Proxmox hairpin (recommended):** On the host, also DNAT when traffic to the public IP arrives on `vmbr1`:
+
+```text
+post-up   iptables -t nat -A PREROUTING -i vmbr1 -d 51.158.200.91 -p tcp --dport 80 -j DNAT --to-destination 192.168.100.12:80
+post-up   iptables -t nat -A PREROUTING -i vmbr1 -d 51.158.200.91 -p tcp --dport 443 -j DNAT --to-destination 192.168.100.12:443
+```
+
+Then `ifreload -a` or reboot. External users are unchanged; LAN clients can use the public hostname over HTTPS.
+
 ---
 
 ## Rules of thumb (avoid duplicates)
