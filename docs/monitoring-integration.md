@@ -1,89 +1,112 @@
 # Integrating monitoring with the project
 
-Prometheus and Grafana run **in-cluster** (`k8s/monitoring/`). Docker Compose under `monitoring/` remains for a standalone VM without k3s.
+Prometheus and Grafana run **in-cluster** (`k8s/monitoring/`).
 
 ## Architecture
 
 ```text
-Internet → Proxmox DNAT :13000 → 192.168.100.30:3000 (Grafana hostPort)
-                                    ↓
-                              Prometheus (in-cluster, hostPort :9090 LAN)
-                                    ↓ scrapes
-              ┌─────────────────────┼─────────────────────┐
-              node-exporter (all nodes)  kube-state-metrics  annotated pods/services
-              WordPress / Argo / ingress (when annotated)
+Prometheus (monitoring namespace)
+  ├── node-exporter (all nodes)
+  ├── kube-state-metrics
+  ├── ingress-nginx controller :10254 (if installed)
+  ├── Argo CD metrics Services (after helm upgrade)
+  └── blackbox-exporter → https://wp.cloud-ip.cc, https://dev.wp.cloud-ip.cc
 ```
 
-## Setup checklist
+## Apply app metrics (Step 3)
 
-| Step | Action |
-|------|--------|
-| 1 | Join `k8s-worker-monitoring` to k3s; label `role=monitoring` |
-| 2 | `docker compose down` on monitoring VM if migrating from Docker |
-| 3 | `kubectl apply` grafana secret + `kubectl apply -k k8s/monitoring` |
-| 4 | Confirm `http://192.168.100.30:9090/targets` shows **up** jobs |
-| 5 | Import Grafana dashboards (see `k8s/monitoring/README.md`) |
-| 6 | Add `prometheus.io/*` annotations to app Helm charts |
+Run on **k8s-master** or **k8s-worker-cicd**:
 
-## Verify targets
+```bash
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+cd ~/web_services
+git pull origin dev
 
-From LAN or port-forward:
+# 1) blackbox + updated Prometheus config
+kubectl apply -k k8s/monitoring
+kubectl -n monitoring rollout restart deployment/prometheus
 
-```text
-http://192.168.100.30:9090/targets
+# 2) Argo CD metrics Services (helm upgrade)
+helm repo add argo https://argoproj.github.io/argo-helm && helm repo update
+helm upgrade argocd argo/argo-cd -n argocd -f k8s/argocd/values.yaml --wait
+
+# 3) Verify
+bash scripts/monitoring-check-targets.sh
 ```
 
-Expect **up**:
+Open **http://192.168.100.30:9090/targets** and confirm:
 
-- `prometheus`
-- `kube-state-metrics`
-- `node-exporter` (one per node)
-- Optional: `kubernetes-pods` / `kubernetes-services` after you annotate apps
+| Job | Expected |
+|-----|----------|
+| `blackbox-wordpress` | **UP** (2 probes: prod + dev URLs) |
+| `ingress-nginx` | **UP** if ingress-nginx controller is installed |
+| `kubernetes-services` | **UP** for Argo `*-metrics` services |
+| `node-exporter` | **UP** on each node |
+| `kube-state-metrics` | **UP** |
 
-## Next integrations (project-specific)
+## Grafana dashboards to import
 
-### ingress-nginx
+| ID | Use |
+|----|-----|
+| **13626** | Blackbox / uptime (WordPress URLs) |
+| **9614** | NGINX Ingress controller (if `ingress-nginx` job is UP) |
+| **19993** | Argo CD (if Argo metrics services are UP) |
 
-Find the controller Service namespace (often `ingress-nginx` or `kube-system`), enable metrics, annotate:
+**Explore queries:**
 
-```yaml
-prometheus.io/scrape: "true"
-prometheus.io/port: "10254"
+```promql
+probe_success{job="blackbox-wordpress"}
 ```
 
-### Argo CD
+`1` = site reachable, `0` = down.
 
-Argo exposes metrics on the application controller Service — add scrape annotations or a static job in `prometheus-k8s.yml` pointing at the metrics port (see [Argo CD metrics](https://argo-cd.readthedocs.io/en/stable/operator-manual/metrics/)).
+```promql
+kube_pod_status_phase{namespace="prod"}
+```
 
-### WordPress
+WordPress pod health via kube-state-metrics (no WordPress-specific exporter).
 
-PHP/WordPress has no native Prometheus metrics. Use:
+## ingress-nginx
 
-- **kube-state-metrics** for pod restarts, CPU limits, OOM
-- **blackbox_exporter** HTTP probe for `https://wp.cloud-ip.cc` / dev host (add to `k8s/monitoring/` later)
+The repo uses `ingressClassName: nginx`. Prometheus discovers controller pods with labels:
 
-### MariaDB
+- `app.kubernetes.io/name=ingress-nginx`
+- `app.kubernetes.io/component=controller`
 
-Deploy **mysqld_exporter** in `dev`/`prod` namespace and annotate the Service.
+If **ingress-nginx** job stays empty, install the controller or check labels:
 
-## Files to change in this repo
+```bash
+kubectl get pods -A -l app.kubernetes.io/name=ingress-nginx
+```
 
-| File | When |
-|------|------|
-| `monitoring/prometheus/prometheus-k8s.yml` | New scrape jobs |
-| `k8s/monitoring/*.yaml` | New exporters, resources |
-| `helm/wordpress/values*.yaml` | `podAnnotations` for app metrics |
-| `docs/proxmox-nat.md` | Public Grafana only (no **19090**) |
+## Argo CD
+
+`k8s/argocd/values.yaml` enables metrics on controller (**8082**), server (**8083**), and repo-server (**8084**) with `prometheus.io/scrape` annotations. Requires **`helm upgrade argocd`** after pulling this repo.
+
+## WordPress
+
+No Prometheus metrics inside PHP. This setup uses:
+
+1. **blackbox** — HTTPS uptime for `wp.cloud-ip.cc` and `dev.wp.cloud-ip.cc`
+2. **kube-state-metrics** — pod restarts, CPU/memory limits in `dev` / `prod` namespaces
+3. **Node Exporter** — VM resources on `k8s-worker-wordpress`
+
+To change probe URLs, edit `k8s/monitoring/config/prometheus.yml` (`blackbox-wordpress` job), then:
+
+```bash
+kubectl apply -k k8s/monitoring
+kubectl -n monitoring rollout restart deployment/prometheus
+```
+
+## MariaDB (optional, not included)
+
+Deploy **mysqld_exporter** in `dev`/`prod` and add `prometheus.io/scrape` on its Service.
 
 ## Operations
 
 ```bash
-# reload config
 kubectl -n monitoring rollout restart deployment/prometheus
-
-# logs
-kubectl -n monitoring logs -l app.kubernetes.io/name=prometheus -f
-kubectl -n monitoring logs -l app.kubernetes.io/name=grafana -f
+kubectl -n monitoring logs -l app.kubernetes.io/name=blackbox-exporter -f
 ```
 
-Full deploy guide: [k8s/monitoring/README.md](../k8s/monitoring/README.md).
+Deploy guide: [k8s/monitoring/README.md](../k8s/monitoring/README.md).

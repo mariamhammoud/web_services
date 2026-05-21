@@ -104,22 +104,26 @@ kubectl -n monitoring port-forward svc/prometheus 9090:9090
 
 **Explore** → check `up`, `kube_pod_status_phase`, `node_cpu_seconds_total`.
 
-## Integrate WordPress / Argo / ingress
+## App metrics (WordPress / Argo / ingress)
 
-Add annotations on the **Pod** or **Service** template (Helm `values.yaml`):
+Included in this overlay:
 
-```yaml
-podAnnotations:
-  prometheus.io/scrape: "true"
-  prometheus.io/port: "10254"
-  prometheus.io/path: "/metrics"
+| Component | How |
+|-----------|-----|
+| **WordPress** | `blackbox-wordpress` probes `https://wp.cloud-ip.cc` and `https://dev.wp.cloud-ip.cc` |
+| **ingress-nginx** | `ingress-nginx` job discovers controller pods on **:10254** |
+| **Argo CD** | Enable metrics in `k8s/argocd/values.yaml`, then `helm upgrade argocd` |
+
+Apply and verify: [docs/monitoring-integration.md](../../docs/monitoring-integration.md)
+
+```bash
+kubectl apply -k k8s/monitoring
+kubectl -n monitoring rollout restart deployment/prometheus
+helm upgrade argocd argo/argo-cd -n argocd -f k8s/argocd/values.yaml --wait
+bash scripts/monitoring-check-targets.sh
 ```
 
-Examples to wire next:
-
-- **ingress-nginx** controller metrics (port **10254**)
-- **Argo CD** application controller metrics Service
-- **blackbox** probes for `https://wp.cloud-ip.cc` (optional manifest)
+Grafana import: **13626** (blackbox), **9614** (ingress), **19993** (Argo).
 
 ## Argo CD
 

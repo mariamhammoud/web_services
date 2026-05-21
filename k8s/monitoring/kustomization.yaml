@@ -7,6 +7,7 @@ resources:
   - namespace.yaml
   - kube-state-metrics.yaml
   - node-exporter.yaml
+  - blackbox-exporter.yaml
   - prometheus-rbac.yaml
   - prometheus-pvc.yaml
   - prometheus-deployment.yaml

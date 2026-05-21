@@ -37,6 +37,29 @@ server:
     type: NodePort
     nodePortHttp: 30080
     nodePortHttps: 30443
+  metrics:
+    enabled: true
+    service:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8083"
   # Use existing argocd-server-tls secret (do not embed PEM in Helm values).
   certificateSecret:
     enabled: false
+
+# Prometheus scrapes Services with prometheus.io/scrape (see k8s/monitoring/config/prometheus.yml).
+controller:
+  metrics:
+    enabled: true
+    service:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8082"
+
+repoServer:
+  metrics:
+    enabled: true
+    service:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8084"
