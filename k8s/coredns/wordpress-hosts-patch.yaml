@@ -1,0 +1,16 @@
+# Patch CoreDNS NodeHosts so in-cluster ACME self-check hits 192.168.100.12:80 (edge nginx)
+# instead of the public IP (hairpin/NAT refused). Apply once on the cluster:
+#   kubectl patch configmap coredns -n kube-system --patch-file k8s/coredns/wordpress-hosts-patch.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns
+  namespace: kube-system
+data:
+  NodeHosts: |
+    192.168.100.10 k8s-master
+    192.168.100.11 k8s-worker-mariadb
+    192.168.100.12 k8s-worker-wordpress
+    192.168.100.20 k8s-worker-cicd
+    192.168.100.30 k8s-worker-monitoring
+    192.168.100.12 wp.cloud-ip.cc dev.wp.cloud-ip.cc
