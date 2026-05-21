@@ -186,21 +186,29 @@ jobs:
           ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
           ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
-          if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
-            argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
-              app set wordpress-dev \
-                -p image.repository="${IMAGE_REPOSITORY}" \
-                -p image.tag="${IMAGE_TAG}"
-            argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
-              app sync wordpress-dev --retry-limit 3
-          else
+          argocd_cli() {
+            if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
+              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
+            else
+              argocd "$@"
+            fi
+          }
+          if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
             argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
-            argocd app set wordpress-dev \
-              -p image.repository="${IMAGE_REPOSITORY}" \
-              -p image.tag="${IMAGE_TAG}"
-            argocd app sync wordpress-dev --retry-limit 3
           fi
+          # app set triggers compare/sync (apps use automated syncPolicy); wait instead of racing app sync.
+          argocd_cli app set wordpress-dev \
+            -p image.repository="${IMAGE_REPOSITORY}" \
+            -p image.tag="${IMAGE_TAG}"
+          for _ in 1 2 3 4 5 6; do
+            if argocd_cli app wait wordpress-dev --operation --timeout 300; then
+              break
+            fi
+            argocd_cli app terminate-op wordpress-dev 2>/dev/null || true
+            sleep 10
+          done
+          argocd_cli app wait wordpress-dev --sync --health --timeout 600
 
   deploy-prod:
     name: Deploy to prod (Argo CD, manual approval)
@@ -269,18 +277,25 @@ jobs:
           ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
           ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
-          if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
-            argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
-              app set wordpress-prod \
-                -p image.repository="${IMAGE_REPOSITORY}" \
-                -p image.tag="${IMAGE_TAG}"
-            argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" \
-              app sync wordpress-prod --retry-limit 3
-          else
+          argocd_cli() {
+            if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
+              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
+            else
+              argocd "$@"
+            fi
+          }
+          if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
             argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
-            argocd app set wordpress-prod \
-              -p image.repository="${IMAGE_REPOSITORY}" \
-              -p image.tag="${IMAGE_TAG}"
-            argocd app sync wordpress-prod --retry-limit 3
           fi
+          argocd_cli app set wordpress-prod \
+            -p image.repository="${IMAGE_REPOSITORY}" \
+            -p image.tag="${IMAGE_TAG}"
+          for _ in 1 2 3 4 5 6; do
+            if argocd_cli app wait wordpress-prod --operation --timeout 300; then
+              break
+            fi
+            argocd_cli app terminate-op wordpress-prod 2>/dev/null || true
+            sleep 10
+          done
+          argocd_cli app wait wordpress-prod --sync --health --timeout 600
