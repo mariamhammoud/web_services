@@ -1,98 +1,46 @@
 # Create the Terraform runner VM (Proxmox)
 
-Bootstrap a **dedicated QEMU VM** on Proxmox before you use Terraform to manage the rest of the cluster. This avoids chicken-and-egg: you create VM **110** manually (or with the script below), then run Terraform from that guest.
+Bootstrap VM **110** (`terraform-runner`) by cloning **template 100 only**. New VMs in this project do not use VM 101 as a clone source.
 
 | Setting | Value |
 |---------|--------|
 | **Name** | `terraform-runner` |
-| **VM ID** | `110` (change if taken — check `qm list`) |
+| **VM ID** | `110` |
+| **Clone source** | **Template `100`** (`qm clone 100 ...`) |
 | **IP** | `192.168.100.40/24` on `vmbr1` |
-| **Gateway** | `192.168.100.1` |
-| **Specs** | 2 vCPU, 4 GB RAM, 32 GB disk |
-| **OS** | Ubuntu Server 22.04 or 24.04 (clone from **101** if template **100** disk is broken) |
-
-Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8006` and SSH to other LAN VMs if you use remote-exec later.
+| **Specs** | 2 vCPU, 4 GB RAM (disk from template; grow-only resize) |
 
 ---
 
-## Option A — Proxmox web UI
+## If template 100 clone fails (missing disk)
 
-1. **Check free VM ID**
-   ```bash
-   qm list | awk '{print $1}' | sort -n
-   ```
-   Use **110** if free.
-
-2. **Clone template 100** (Datacenter → template VM → **Clone**)
-   - **VM ID:** `110`
-   - **Name:** `terraform-runner`
-   - **Full clone** (recommended)
-   - Target storage: same as template 100 (often `local` — run `pvesm status` on the host)
-
-3. **Hardware** (VM 110 → Hardware)
-   - **Memory:** `4096` MiB
-   - **Processors:** `2` cores, type `host` if available
-   - **Network:** `virtio`, bridge **`vmbr1`**
-   - **Disk:** ≥ `32` GB on `scsi0`, VirtIO SCSI, discard on if thin-provisioned
-
-4. **Options → QEMU Guest Agent:** enabled (install agent in guest after first boot)
-
-5. **Start** the VM and open **Console**. Complete Ubuntu install if the template is not fully configured.
-
-6. **Static IP (netplan)** — on the guest as **root**, e.g. `/etc/netplan/01-netcfg.yaml`:
-   ```yaml
-   network:
-     version: 2
-     ethernets:
-       ens18:
-         addresses:
-           - 192.168.100.40/24
-         routes:
-           - to: default
-             via: 192.168.100.1
-         nameservers:
-           addresses:
-             - 8.8.8.8
-             - 1.1.1.1
-   ```
-   Adjust `ens18` if `ip -br link` shows another name. Then:
-   ```bash
-   netplan apply
-   ```
-
-   Copy from repo: `infra/netplan/terraform-runner.yaml.example`
-
-7. **Hostname** (on guest, root)
-   ```bash
-   hostnamectl set-hostname terraform-runner
-   ```
-
-8. **Bootstrap tooling** (copy repo to guest, then on guest as root):
-   ```bash
-   bash ~/web_services/scripts/bootstrap-terraform-vm.sh
-   ```
-
-9. **Verify from Proxmox or LAN**
-   ```bash
-   ping -c1 192.168.100.40
-   ssh root@192.168.100.40 'terraform version'
-   ```
-
-10. Tick the checklist in [setup.md](setup.md) when done.
-
----
-
-## Option B — Script on the Proxmox host (root shell)
-
-On the **Proxmox node** you are already **root** — do not use `sudo` on Debian/PVE.
+Config may reference `bigstore:100/base-100-disk-0.qcow2` but the file is absent (`pvesm list bigstore --vmid 100` empty). **Repair template 100 once** (restores the disk file; does not change clone policy):
 
 ```bash
 cd ~/web_services
 git pull origin dev
 
-# Auto-picks 101-104 if template 100 disk is missing; or force k8s-master:
-export TEMPLATE_VM_ID=101
+# Copies disk image from VM 101 into template 100 path (one-time repair)
+bash scripts/proxmox-repair-template-100.sh
+# or non-interactive: REPAIR_CONFIRM=yes bash scripts/proxmox-repair-template-100.sh
+```
 
+Then clone **only from 100**:
+
+```bash
+export TEMPLATE_VM_ID=100
+bash scripts/proxmox-create-terraform-vm.sh
+```
+
+---
+
+## Create VM 110 (script, root on Proxmox)
+
+```bash
+cd ~/web_services
+git pull origin dev
+
+export TEMPLATE_VM_ID=100
 export TERRAFORM_VM_ID=110
 export TERRAFORM_VM_NAME=terraform-runner
 export BRIDGE=vmbr1
@@ -100,27 +48,48 @@ export BRIDGE=vmbr1
 bash scripts/proxmox-create-terraform-vm.sh
 ```
 
-Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh` as root.
+Manual equivalent:
+
+```bash
+qm clone 100 110 --name terraform-runner --full 1
+qm set 110 --cores 2 --memory 4096 --net0 virtio,bridge=vmbr1 --agent 1
+qm start 110
+```
+
+---
+
+## VM 110 already created from 101?
+
+If you already cloned **110** from **101**, that VM is fine to use. Finish netplan + bootstrap on the guest. For **future** VMs, repair template **100** and use `qm clone 100` only.
+
+To recreate **110** from template **100** after repair:
+
+```bash
+qm stop 110
+qm destroy 110
+export TEMPLATE_VM_ID=100
+bash scripts/proxmox-create-terraform-vm.sh
+```
+
+---
+
+## Guest setup (after VM starts)
+
+As **root** on the guest:
+
+1. Netplan — `infra/netplan/terraform-runner.yaml.example` → `/etc/netplan/`, then `netplan apply`
+2. `hostnamectl set-hostname terraform-runner`
+3. `bash ~/web_services/scripts/bootstrap-terraform-vm.sh`
 
 ---
 
 ## After the VM exists
 
-1. Create a **Proxmox API token** (Datacenter → Permissions → API Tokens) for Terraform.
-2. On **terraform-runner**:
-   ```bash
-   cd ~/web_services/terraform
-   cp terraform.tfvars.example terraform.tfvars
-   # template_vm_id = 100, endpoint, API token
-   bash ../scripts/terraform-init.sh
-   bash ../scripts/terraform-import-existing.sh
-   terraform plan
-   ```
-3. Later you can add VM 110 to Terraform state (optional):
-   ```bash
-   terraform import 'proxmox_virtual_environment_vm.terraform_runner[0]' proxmox-ve/pve/qemu/110
-   ```
-   (Only after adding a `terraform_runner` resource — optional follow-up.)
+1. Proxmox API token for Terraform
+2. On **terraform-runner**: `terraform/terraform.tfvars` with `template_vm_id = 100`
+3. `bash scripts/terraform-init.sh` and `scripts/terraform-import-existing.sh`
+
+See [terraform.md](terraform.md).
 
 ---
 
@@ -128,7 +97,6 @@ Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh`
 
 | Issue | Fix |
 |-------|-----|
-| `qm clone` fails — ID in use | Pick another ID; update this doc and `TERRAFORM_VM_ID` |
-| No IP on LAN | Check bridge `vmbr1`, netplan interface name, `netplan apply` |
-| Cannot reach Proxmox API | From guest: `curl -k https://192.168.100.1:8006/api2/json/version` |
-| Template 100 clone fails | Disk missing on bigstore — clone from **101**: `TEMPLATE_VM_ID=101 bash scripts/proxmox-create-terraform-vm.sh` |
+| `volume 'bigstore:100/base-100-disk-0.qcow2' does not exist` | `bash scripts/proxmox-repair-template-100.sh` then clone from **100** |
+| `shrinking disks is not supported` | Normal if template disk > 32G; script skips shrink |
+| `110.conf does not exist` on destroy | VM was never created — safe to run create script |
