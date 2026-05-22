@@ -3,7 +3,6 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/mariamhammoud/wordpress-nginx
-  # Use :main after GitHub Actions publishes ghcr.io/.../wordpress-nginx:main (CI on push to main).
   tag: dev
   pullPolicy: IfNotPresent
 

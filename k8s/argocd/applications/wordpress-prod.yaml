@@ -25,6 +25,12 @@ spec:
       releaseName: wordpress
       valueFiles:
         - values-prod.yaml
+      # Pin image so Argo sync never renders ":<git-sha>" with an empty repository (CI bug was needs.build-scan-push missing on deploy-prod).
+      parameters:
+        - name: image.repository
+          value: ghcr.io/mariamhammoud/wordpress-nginx
+        - name: image.tag
+          value: dev
   destination:
     server: https://kubernetes.default.svc
     namespace: prod
