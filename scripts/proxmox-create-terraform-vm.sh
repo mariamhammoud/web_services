@@ -6,7 +6,7 @@ set -euo pipefail
 TEMPLATE_VM_ID="${TEMPLATE_VM_ID:-}"
 TERRAFORM_VM_ID="${TERRAFORM_VM_ID:-110}"
 TERRAFORM_VM_NAME="${TERRAFORM_VM_NAME:-terraform-runner}"
-STORAGE="${STORAGE:-local-lvm}"
+STORAGE="${STORAGE:-}"
 BRIDGE="${BRIDGE:-vmbr1}"
 CORES="${CORES:-2}"
 MEMORY_MB="${MEMORY_MB:-4096}"
@@ -15,6 +15,37 @@ DISK_GB="${DISK_GB:-32}"
 die() {
   echo "ERROR: $*" >&2
   exit 1
+}
+
+list_storages() {
+  echo "Storages on this node (use one with VM disks):"
+  pvesm status -content images,rootdir 2>/dev/null || pvesm status
+}
+
+# Parse datastore from template disk line, e.g. scsi0: local:100/vm-100-disk-0.qcow2
+detect_storage_from_template() {
+  local template_id="$1"
+  local line
+  line="$(qm config "$template_id" | grep -E '^(scsi0|virtio0|ide0|sata0):' | head -1 || true)"
+  if [[ -z "$line" ]]; then
+    return 1
+  fi
+  # scsi0: STORAGE:vol,...  -> STORAGE
+  echo "$line" | awk -F: '{print $2}' | tr -d ' '
+}
+
+resolve_storage() {
+  local template_id="$1"
+  if [[ -n "$STORAGE" ]]; then
+    echo "$STORAGE"
+    return 0
+  fi
+  if detected="$(detect_storage_from_template "$template_id")" && [[ -n "$detected" ]]; then
+    echo "==> Using storage from template $template_id: $detected" >&2
+    echo "$detected"
+    return 0
+  fi
+  return 1
 }
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
@@ -35,7 +66,17 @@ if ! qm status "$TEMPLATE_VM_ID" &>/dev/null; then
   die "Template VM $TEMPLATE_VM_ID not found"
 fi
 
-echo "==> Cloning template $TEMPLATE_VM_ID -> VM $TERRAFORM_VM_ID ($TERRAFORM_VM_NAME)"
+if ! STORAGE="$(resolve_storage "$TEMPLATE_VM_ID")"; then
+  list_storages
+  die "Set STORAGE to a datastore name (export STORAGE=local). Or fix template $TEMPLATE_VM_ID disk config."
+fi
+
+if ! pvesm status | awk '{print $1}' | grep -qx "$STORAGE"; then
+  list_storages
+  die "Storage '$STORAGE' not found on this node"
+fi
+
+echo "==> Cloning template $TEMPLATE_VM_ID -> VM $TERRAFORM_VM_ID ($TERRAFORM_VM_NAME) on storage $STORAGE"
 qm clone "$TEMPLATE_VM_ID" "$TERRAFORM_VM_ID" \
   --name "$TERRAFORM_VM_NAME" \
   --full 1 \

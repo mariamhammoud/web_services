@@ -11,7 +11,8 @@ proxmox_api_token = "CHANGE_ME"
 # Ubuntu cloud-init or golden image template VM ID in Proxmox.
 template_vm_id = 100
 
-datastore_id = "local-lvm"
+# Match your Proxmox node (pvesm status / template 100 disk). Often "local", not local-lvm.
+datastore_id = "local"
 lan_bridge   = "vmbr1"
 
 # Existing cluster (docs/setup.md). Import before first apply — see docs/terraform.md.

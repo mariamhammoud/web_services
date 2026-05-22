@@ -27,7 +27,7 @@ Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8
    - **VM ID:** `110`
    - **Name:** `terraform-runner`
    - **Full clone** (recommended)
-   - Target storage: same as other nodes (e.g. `local-lvm`)
+   - Target storage: same as template 100 (often `local` — run `pvesm status` on the host)
 
 3. **Hardware** (VM 110 → Hardware)
    - **Memory:** `4096` MiB
@@ -95,7 +95,8 @@ export TEMPLATE_VM_ID=100
 # Optional overrides
 export TERRAFORM_VM_ID=110
 export TERRAFORM_VM_NAME=terraform-runner
-export STORAGE=local-lvm
+# STORAGE is auto-detected from template 100; override only if needed:
+# export STORAGE=local
 export BRIDGE=vmbr1
 
 bash scripts/proxmox-create-terraform-vm.sh

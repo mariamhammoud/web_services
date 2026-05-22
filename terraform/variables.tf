@@ -33,8 +33,8 @@ variable "template_vm_id" {
 
 variable "datastore_id" {
   type        = string
-  description = "Datastore for VM disks, e.g. local-lvm."
-  default     = "local-lvm"
+  description = "Datastore for VM disks (pvesm status on the Proxmox node; often local)."
+  default     = "local"
 }
 
 variable "lan_bridge" {
