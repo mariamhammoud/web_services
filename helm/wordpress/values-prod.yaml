@@ -3,7 +3,8 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/mariamhammoud/wordpress-nginx
-  tag: main
+  # Use :main after GitHub Actions publishes ghcr.io/.../wordpress-nginx:main (CI on push to main).
+  tag: dev
   pullPolicy: IfNotPresent
 
 # Requires: kubectl create secret docker-registry ghcr-credentials ... -n prod

@@ -7,6 +7,15 @@ metadata:
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
+  # Do not add helm parameters image.repository (empty) + image.tag (git sha) — that yields an invalid image ":<sha>".
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: wordpress
+      namespace: prod
+      jqPathExpressions:
+        - .spec.template.spec.containers[].image
+        - .spec.template.spec.initContainers[].image
   project: default
   source:
     repoURL: https://github.com/mariamhammoud/web_services.git
