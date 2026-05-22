@@ -1,0 +1,15 @@
+# /etc/netplan/01-terraform-runner.yaml on VM terraform-runner (192.168.100.40)
+# sudo cp to /etc/netplan/, adjust interface name (ip -br link), then: sudo netplan apply
+network:
+  version: 2
+  ethernets:
+    ens18:
+      addresses:
+        - 192.168.100.40/24
+      routes:
+        - to: default
+          via: 192.168.100.1
+      nameservers:
+        addresses:
+          - 8.8.8.8
+          - 1.1.1.1

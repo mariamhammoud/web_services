@@ -8,6 +8,13 @@ helm/wordpress/values-prod.secrets.yaml
 monitoring/.env
 k8s/monitoring/grafana-admin.secret.yaml
 
+# Terraform (secrets + state — see terraform/.gitignore)
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars
+terraform/*.auto.tfvars
+
 # Python cache files
 __pycache__/
 *.py[cod]

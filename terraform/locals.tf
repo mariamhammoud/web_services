@@ -1,0 +1,62 @@
+locals {
+  # Guest IPs are applied with netplan on each VM (docs/setup.md). Terraform only documents them in outputs.
+  default_cluster_vms = {
+    k8s-master = {
+      vm_id     = 101
+      name      = "k8s-master"
+      ipv4      = "192.168.100.10"
+      cores     = 2
+      memory_mb = 4096
+      disk_gb   = 32
+      tags      = ["k3s", "control-plane"]
+    }
+    k8s-worker-mariadb = {
+      vm_id     = 102
+      name      = "k8s-worker1"
+      ipv4      = "192.168.100.11"
+      cores     = 2
+      memory_mb = 4096
+      disk_gb   = 40
+      tags      = ["k3s", "mariadb"]
+    }
+    k8s-worker-cicd = {
+      vm_id     = 103
+      name      = "k8s-worker-cicd"
+      ipv4      = "192.168.100.20"
+      cores     = 2
+      memory_mb = 4096
+      disk_gb   = 40
+      tags      = ["k3s", "cicd", "argocd"]
+    }
+    k8s-worker-monitoring = {
+      vm_id     = 104
+      name      = "k8s-worker-monitoring"
+      ipv4      = "192.168.100.30"
+      cores     = 2
+      memory_mb = 4096
+      disk_gb   = 48
+      tags      = ["k3s", "monitoring", "docker"]
+    }
+    k8s-worker-wordpress = {
+      vm_id     = 105
+      name      = "k8s-worker-wordpress"
+      ipv4      = "192.168.100.12"
+      cores     = 2
+      memory_mb = 4096
+      disk_gb   = 40
+      tags      = ["k3s", "wordpress", "edge-nginx"]
+      # Set enabled = true in terraform.tfvars when this VM exists in Proxmox (see k8s/README.md).
+      enabled = false
+    }
+  }
+
+  cluster_vms = merge(local.default_cluster_vms, var.cluster_vms)
+
+  managed_vms = {
+    for key, vm in local.cluster_vms : key => vm if try(vm.enabled, true)
+  }
+
+  managed_lxc = {
+    for key, ct in var.optional_lxc_containers : key => ct if try(ct.enabled, false)
+  }
+}

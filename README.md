@@ -7,6 +7,8 @@ This repository deploys WordPress with Helm. The `k8s/` directory only contains 
 | Topic | Document |
 |-------|----------|
 | Cluster networking (VM IPs, netplan) | [docs/setup.md](docs/setup.md) |
+| **Terraform** (Proxmox VMs / optional LXC) | [docs/terraform.md](docs/terraform.md) |
+| **Terraform runner VM** (create first on Proxmox) | [docs/terraform-runner-vm.md](docs/terraform-runner-vm.md) |
 | **Secrets management** (GitHub → CI → K8s → pods) | [docs/secrets-management.md](docs/secrets-management.md) |
 | Self-hosted GitHub Actions runner | [docs/github-self-hosted-runner.md](docs/github-self-hosted-runner.md) |
 | k3s cluster and Argo CD | [k8s/README.md](k8s/README.md), [k8s/argocd/README.md](k8s/argocd/README.md) |

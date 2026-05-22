@@ -1,0 +1,38 @@
+# Copy to terraform.tfvars (gitignored) and fill in secrets.
+# Or export: export TF_VAR_proxmox_api_token='user@pam!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
+
+proxmox_endpoint     = "https://192.168.100.1:8006"
+proxmox_node_name    = "pve"
+proxmox_insecure_tls = true
+
+# API token with VM.Allocate, VM.Config, Datastore.AllocateSpace on the target node (least privilege).
+proxmox_api_token = "CHANGE_ME"
+
+# Ubuntu cloud-init or golden image template VM ID in Proxmox.
+template_vm_id = 9000
+
+datastore_id = "local-lvm"
+lan_bridge   = "vmbr1"
+
+# Existing cluster (docs/setup.md). Import before first apply — see docs/terraform.md.
+# k8s-worker-wordpress: set enabled = true and correct vm_id once the VM exists in Proxmox.
+cluster_vms = {
+  # k8s-worker-wordpress = {
+  #   vm_id   = 105
+  #   enabled = true
+  # }
+}
+
+# Optional dedicated Terraform runner (LXC). Disabled until you create a template and set enabled.
+# lxc_template_file_id = "local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst"
+# optional_lxc_containers = {
+#   terraform-runner = {
+#     vm_id     = 110
+#     hostname  = "terraform-runner"
+#     ipv4      = "192.168.100.40"
+#     cores     = 2
+#     memory_mb = 4096
+#     rootfs_gb = 32
+#     enabled   = true
+#   }
+# }

@@ -4,6 +4,8 @@ This document describes the static IP networking plan for all virtual machines i
 
 **Design vs. as-built:** The table below is the *target* layout. Git cannot know whether Proxmox VMs exist until you either (1) [verify reachability](#verify-vms-match-this-plan) from the network, or (2) [tick the checklist](#vm-provision-checklist-as-built) when each VM is created and commit the update.
 
+**Proxmox as code:** VM IDs and names are also declared in [`terraform/`](../terraform/) ([terraform.md](terraform.md)). Import existing VMs before changing hardware with Terraform.
+
 ## Proxmox Node
 - **Bridge vmbr0**: Public interface, external IP `51.158.200.91/24`
 - **Bridge vmbr1**: Private LAN, gateway `192.168.100.1/24`
@@ -18,6 +20,12 @@ This document describes the static IP networking plan for all virtual machines i
 | k8s-worker1 | 102   | ens18     | 192.168.100.11/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
 | k8s-worker-cicd | 103 | ens18     | 192.168.100.20/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
 | k8s-worker-monitoring | 104 | ens18 | 192.168.100.30/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+| k8s-worker-wordpress | 105* | ens18 | 192.168.100.12/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+| terraform-runner | 110 | ens18 | 192.168.100.40/24| 192.168.100.1  | 8.8.8.8, 1.1.1.1 | vmbr1  |
+
+\*WordPress edge node — see [k8s/README.md](../k8s/README.md). Confirm VM ID in Proxmox (`qm list`); enable in `terraform/terraform.tfvars` when provisioned.
+
+**terraform-runner** — Proxmox/IaC workstation only ([terraform-runner-vm.md](terraform-runner-vm.md)). Not part of k3s.
 
 ## Proxmox VM display names and guest hostnames
 
@@ -77,6 +85,7 @@ Update this section when VMs are created in Proxmox and reachable, then commit s
 | k8s-worker1 | 102   | 192.168.100.11   | [x]                | [x]                  |
 | k8s-worker-cicd | 103 | 192.168.100.20   | [x]                | [x]                  |
 | k8s-worker-monitoring | 104 | 192.168.100.30   | [x]                | [x]                  |
+| terraform-runner | 110 | 192.168.100.40   | [ ]                | [ ]                  |
 
 ## Netplan Configuration Example
 Each VM uses Ubuntu Server with netplan. Example for k8s-master:

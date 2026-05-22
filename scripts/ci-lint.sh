@@ -60,6 +60,21 @@ lint_yaml_files() {
   fi
 }
 
+lint_terraform() {
+  local tf_dir="$ROOT/terraform"
+  if [[ ! -d "$tf_dir" ]] || ! command -v terraform >/dev/null 2>&1; then
+    info "Skipping Terraform lint; install terraform and ensure $tf_dir exists"
+    return 0
+  fi
+  info "Terraform fmt check"
+  terraform -chdir="$tf_dir" fmt -check -recursive
+  info "Terraform validate"
+  if [[ ! -d "$tf_dir/.terraform" ]]; then
+    terraform -chdir="$tf_dir" init -backend=false -input=false >/dev/null
+  fi
+  terraform -chdir="$tf_dir" validate
+}
+
 info "Checking required tools"
 require_command helm
 require_command bash
@@ -69,6 +84,7 @@ require_command yamllint
 mkdir -p "$RENDER_DIR"
 
 lint_yaml_files
+lint_terraform
 lint_helm_environment dev dev
 lint_helm_environment prod prod
 
