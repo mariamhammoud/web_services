@@ -9,7 +9,7 @@ Bootstrap a **dedicated QEMU VM** on Proxmox before you use Terraform to manage 
 | **IP** | `192.168.100.40/24` on `vmbr1` |
 | **Gateway** | `192.168.100.1` |
 | **Specs** | 2 vCPU, 4 GB RAM, 32 GB disk |
-| **OS** | Ubuntu Server 22.04 or 24.04 (clone from template **100**) |
+| **OS** | Ubuntu Server 22.04 or 24.04 (clone from **101** if template **100** disk is broken) |
 
 Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8006` and SSH to other LAN VMs if you use remote-exec later.
 
@@ -90,13 +90,11 @@ On the **Proxmox node** you are already **root** — do not use `sudo` on Debian
 cd ~/web_services
 git pull origin dev
 
-export TEMPLATE_VM_ID=100
+# Auto-picks 101-104 if template 100 disk is missing; or force k8s-master:
+export TEMPLATE_VM_ID=101
 
-# Optional overrides
 export TERRAFORM_VM_ID=110
 export TERRAFORM_VM_NAME=terraform-runner
-# Clone on template pool (bigstore for VM 100). Do not set STORAGE unless you need a different target.
-# If full clone fails: CLONE_MODE=linked  or  STORAGE=vmdata  or  TEMPLATE_VM_ID=101
 export BRIDGE=vmbr1
 
 bash scripts/proxmox-create-terraform-vm.sh
@@ -133,4 +131,4 @@ Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh`
 | `qm clone` fails — ID in use | Pick another ID; update this doc and `TERRAFORM_VM_ID` |
 | No IP on LAN | Check bridge `vmbr1`, netplan interface name, `netplan apply` |
 | Cannot reach Proxmox API | From guest: `curl -k https://192.168.100.1:8006/api2/json/version` |
-| Template ID | This cluster uses template **100** (`qm list`) |
+| Template 100 clone fails | Disk missing on bigstore — clone from **101**: `TEMPLATE_VM_ID=101 bash scripts/proxmox-create-terraform-vm.sh` |

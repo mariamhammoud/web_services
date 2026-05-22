@@ -36,18 +36,54 @@ template_disk_volid() {
   echo "$line" | sed -E 's/^[^:]+:[[:space:]]*//' | cut -d, -f1
 }
 
-verify_template_disk() {
-  local template_id="$1"
+disk_volume_ok() {
+  local vmid="$1"
   local line volid storage
-  line="$(template_boot_disk_line "$template_id")"
-  volid="$(template_disk_volid "$line")" || die "No boot disk on template $template_id"
+  line="$(template_boot_disk_line "$vmid")"
+  volid="$(template_disk_volid "$line")" || return 1
   storage="${volid%%:*}"
-  echo "==> Template $template_id boot disk: $volid" >&2
-  if pvesm list "$storage" --vmid "$template_id" 2>/dev/null | grep -qF "$volid"; then
+  if pvesm list "$storage" --vmid "$vmid" 2>/dev/null | grep -qF "$volid"; then
     return 0
   fi
-  echo "WARN: $volid not listed in pvesm list $storage --vmid $template_id" >&2
-  pvesm list "$storage" --vmid "$template_id" 2>/dev/null || true
+  local fpath
+  if fpath="$(pvesm path "$volid" 2>/dev/null)" && [[ -f "$fpath" ]]; then
+    return 0
+  fi
+  return 1
+}
+
+# Prefer TEMPLATE_VM_ID, then cluster nodes 101-104 (template 100 often has a stale base-* path).
+find_clone_source() {
+  local requested="${1:-}"
+  local -a candidates=()
+  if [[ -n "$requested" ]]; then
+    candidates+=("$requested")
+  fi
+  local id
+  for id in 101 102 103 104 100; do
+    [[ "$id" == "$requested" ]] && continue
+    candidates+=("$id")
+  done
+  local vmid line volid
+  for vmid in "${candidates[@]}"; do
+    if ! qm status "$vmid" &>/dev/null; then
+      continue
+    fi
+    if disk_volume_ok "$vmid"; then
+      line="$(template_boot_disk_line "$vmid")"
+      volid="$(template_disk_volid "$line")"
+      echo "==> Clone source VM $vmid (boot disk exists: $volid)" >&2
+      if [[ -n "$requested" && "$vmid" != "$requested" ]]; then
+        echo "WARN: VM $requested disk missing; using VM $vmid instead. Set TEMPLATE_VM_ID=$vmid to silence." >&2
+      fi
+      echo "$vmid"
+      return 0
+    fi
+    line="$(template_boot_disk_line "$vmid")"
+    volid="$(template_disk_volid "$line" 2>/dev/null || echo "?")"
+    echo "WARN: VM $vmid boot disk not on storage: ${volid:-none}" >&2
+  done
+  return 1
 }
 
 clone_vm() {
@@ -76,35 +112,28 @@ if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
   die "Run as root on the Proxmox host: bash $0"
 fi
 
-if [[ -z "$TEMPLATE_VM_ID" ]]; then
-  echo "Available VMs (pick template ID for TEMPLATE_VM_ID):"
-  qm list
-  die "Set TEMPLATE_VM_ID (this cluster: export TEMPLATE_VM_ID=100)"
-fi
-
 if qm status "$TERRAFORM_VM_ID" &>/dev/null; then
   die "VM ID $TERRAFORM_VM_ID already exists. Destroy it first: qm stop $TERRAFORM_VM_ID; qm destroy $TERRAFORM_VM_ID"
 fi
 
-if ! qm status "$TEMPLATE_VM_ID" &>/dev/null; then
-  die "Template VM $TEMPLATE_VM_ID not found"
-fi
-
-verify_template_disk "$TEMPLATE_VM_ID"
+CLONE_SOURCE_VM_ID="$(find_clone_source "$TEMPLATE_VM_ID")" || {
+  echo "Available VMs:" >&2
+  qm list >&2
+  list_storages >&2
+  die "No VM with a boot disk found (tried 101-104 and 100). Fix template 100 or set TEMPLATE_VM_ID=101"
+}
 
 if [[ -n "$STORAGE" ]] && ! pvesm status | awk '{print $1}' | grep -qx "$STORAGE"; then
   list_storages
   die "Storage '$STORAGE' not found"
 fi
 
-echo "==> Cloning template $TEMPLATE_VM_ID -> VM $TERRAFORM_VM_ID ($TERRAFORM_VM_NAME)"
-if ! clone_vm "$TEMPLATE_VM_ID" "$TERRAFORM_VM_ID" "$TERRAFORM_VM_NAME"; then
+echo "==> Cloning VM $CLONE_SOURCE_VM_ID -> VM $TERRAFORM_VM_ID ($TERRAFORM_VM_NAME)"
+if ! clone_vm "$CLONE_SOURCE_VM_ID" "$TERRAFORM_VM_ID" "$TERRAFORM_VM_NAME"; then
   echo "" >&2
   echo "Clone failed. Try:" >&2
-  echo "  1) Linked clone:  CLONE_MODE=linked TEMPLATE_VM_ID=$TEMPLATE_VM_ID bash $0" >&2
-  echo "  2) Full to vmdata: STORAGE=vmdata TEMPLATE_VM_ID=$TEMPLATE_VM_ID bash $0" >&2
-  echo "  3) Clone a working node instead: TEMPLATE_VM_ID=101 bash $0" >&2
-  echo "  4) Check template disk: qm config $TEMPLATE_VM_ID | grep scsi; pvesm list bigstore --vmid $TEMPLATE_VM_ID" >&2
+  echo "  CLONE_MODE=linked TEMPLATE_VM_ID=$CLONE_SOURCE_VM_ID bash $0" >&2
+  echo "  STORAGE=vmdata TEMPLATE_VM_ID=$CLONE_SOURCE_VM_ID bash $0" >&2
   exit 1
 fi
 
