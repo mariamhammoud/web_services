@@ -68,12 +68,21 @@ fi
 source_path="$(pvesm path "$source_volid" 2>/dev/null || true)"
 [[ -n "$source_path" && -f "$source_path" ]] || die "Source disk missing: $source_volid"
 
+# pvesm path may return a path even when the file/dir does not exist yet.
 dest_path="$(pvesm path "$EXPECTED_VOLID" 2>/dev/null || true)"
 if [[ -z "$dest_path" ]]; then
-  dest_dir="$(pvesm path "$STORAGE")/images/${TEMPLATE_VM_ID}"
+  store_root="$(pvesm path "$STORAGE" 2>/dev/null || true)"
+  [[ -n "$store_root" ]] || die "Cannot resolve storage path for $STORAGE"
+  # Match layout used by VM 101: /zpve/images/images/<vmid>/...
+  if [[ -d "${store_root}/images/${REPAIR_SOURCE_VM_ID}" ]]; then
+    dest_dir="${store_root}/images/${TEMPLATE_VM_ID}"
+  else
+    dest_dir="${store_root}/${TEMPLATE_VM_ID}"
+  fi
   mkdir -p "$dest_dir"
   dest_path="${dest_dir}/base-${TEMPLATE_VM_ID}-disk-0.qcow2"
 fi
+mkdir -p "$(dirname "$dest_path")"
 
 if [[ -f "$dest_path" ]]; then
   die "Refusing to overwrite: $dest_path"
@@ -91,6 +100,10 @@ fi
 qm stop "$TEMPLATE_VM_ID" 2>/dev/null || true
 qm unlock "$TEMPLATE_VM_ID" 2>/dev/null || true
 
+echo "==> mkdir -p $(dirname "$dest_path")"
+mkdir -p "$(dirname "$dest_path")"
+
+echo "==> qemu-img convert -> $dest_path"
 qemu-img convert -p -O qcow2 "$source_path" "$dest_path"
 
 pvesm scan "$STORAGE" 2>/dev/null || true
