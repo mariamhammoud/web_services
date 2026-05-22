@@ -16,3 +16,6 @@ data:
   WORDPRESS_INSTALL_TITLE: {{ .Values.wordpress.installTitle | quote }}
   WORDPRESS_ADMIN_USER: {{ .Values.wordpress.installAdminUser | quote }}
   WORDPRESS_ADMIN_EMAIL: {{ .Values.wordpress.installAdminEmail | quote }}
+  {{- if .Values.wordpress.configExtra }}
+  WORDPRESS_CONFIG_EXTRA: {{ .Values.wordpress.configExtra | quote }}
+  {{- end }}

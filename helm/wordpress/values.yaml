@@ -63,6 +63,7 @@ wordpress:
   installTitle: "WordPress"
   installAdminUser: "admin"
   installAdminEmail: "admin@example.invalid"
+  configExtra: ""
   installAdminPassword: ""
   authKey: ""
   secureAuthKey: ""

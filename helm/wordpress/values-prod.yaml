@@ -60,6 +60,8 @@ wordpress:
   installTitle: "WordPress"
   installAdminUser: "admin"
   installAdminEmail: "admin@example.invalid"
+  # Applied via wp-config.php eval until the app image is rebuilt with the same HTTPS logic.
+  configExtra: "$_SERVER['HTTPS']='on';"
   # Sensitive keys: use helm/wordpress/values-prod.secrets.yaml (gitignored); see values-prod.secrets.example.yaml
 
 nodeSelector:
