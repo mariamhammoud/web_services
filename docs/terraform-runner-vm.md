@@ -97,6 +97,8 @@ See [terraform.md](terraform.md).
 
 | Issue | Fix |
 |-------|-----|
-| `volume 'bigstore:100/base-100-disk-0.qcow2' does not exist` | `bash scripts/proxmox-repair-template-100.sh` then clone from **100** |
+| `volume 'bigstore:100/base-100-disk-0.qcow2' does not exist` | `REPAIR_CONFIRM=yes bash scripts/proxmox-repair-template-100.sh` then clone from **100** |
+| Repair says "already exists" but volid is `101/...` | Template 100 scsi0 points at wrong disk — rerun repair script (fixes config + file) |
+| `VM 110 already exists` | Keep 110 and finish guest setup, or `qm stop 110; qm destroy 110` then clone from **100** |
 | `shrinking disks is not supported` | Normal if template disk > 32G; script skips shrink |
 | `110.conf does not exist` on destroy | VM was never created — safe to run create script |

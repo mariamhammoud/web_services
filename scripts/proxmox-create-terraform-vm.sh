@@ -33,6 +33,8 @@ template_disk_ok() {
   local line volid storage fpath
   line="$(template_boot_disk_line "$vmid")"
   volid="$(template_disk_volid "$line")" || return 1
+  # Template must use its own VMID in the volume path (not e.g. :101/ on template 100).
+  [[ "$volid" == *":${vmid}/"* ]] || return 1
   storage="${volid%%:*}"
   if pvesm list "$storage" --vmid "$vmid" 2>/dev/null | grep -qF "$volid"; then
     return 0
