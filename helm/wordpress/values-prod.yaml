@@ -57,7 +57,7 @@ wordpress:
   home: "https://wp.cloud-ip.cc"
   siteUrl: "https://wp.cloud-ip.cc"
   autoInstall: "true"
-  installTitle: "WordPress"
+  installTitle: "Production"
   installAdminUser: "admin"
   installAdminEmail: "admin@example.invalid"
   # Sensitive keys: use helm/wordpress/values-prod.secrets.yaml (gitignored); see values-prod.secrets.example.yaml
