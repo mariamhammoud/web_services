@@ -95,8 +95,8 @@ export TEMPLATE_VM_ID=100
 # Optional overrides
 export TERRAFORM_VM_ID=110
 export TERRAFORM_VM_NAME=terraform-runner
-# STORAGE is auto-detected from template 100; override only if needed:
-# export STORAGE=local
+# Clone on template pool (bigstore for VM 100). Do not set STORAGE unless you need a different target.
+# If full clone fails: CLONE_MODE=linked  or  STORAGE=vmdata  or  TEMPLATE_VM_ID=101
 export BRIDGE=vmbr1
 
 bash scripts/proxmox-create-terraform-vm.sh
