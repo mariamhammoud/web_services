@@ -46,8 +46,9 @@ env:
 
 wordpress:
   existingSecret: wordpress-helm-credentials
-  # MariaDB on DB VM. If you enable chart-managed MariaDB in prod, use wordpress-mariadb-0.wordpress-mariadb:3306.
-  dbHost: "192.168.100.11:3306"
+  # In-cluster MariaDB (dev namespace) until a dedicated prod DB exists on 192.168.100.11.
+  # 192.168.100.11:3306 is the node IP, not the dev MariaDB Service — prod got "Access denied" there.
+  dbHost: "wordpress-mariadb.dev.svc.cluster.local:3306"
   dbName: wordpress
   dbUser: wpuser
   dbTablePrefix: wp_
