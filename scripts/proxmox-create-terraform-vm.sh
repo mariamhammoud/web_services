@@ -18,13 +18,13 @@ die() {
 }
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
-  die "Run as root on the Proxmox host (sudo $0)"
+  die "Run as root on the Proxmox host: bash $0"
 fi
 
 if [[ -z "$TEMPLATE_VM_ID" ]]; then
   echo "Available VMs (pick template ID for TEMPLATE_VM_ID):"
   qm list
-  die "Set TEMPLATE_VM_ID to your Ubuntu template VM ID (e.g. export TEMPLATE_VM_ID=9000)"
+  die "Set TEMPLATE_VM_ID to your Ubuntu template VM ID (this cluster: export TEMPLATE_VM_ID=100)"
 fi
 
 if qm status "$TERRAFORM_VM_ID" &>/dev/null; then
@@ -68,8 +68,8 @@ VM $TERRAFORM_VM_ID ($TERRAFORM_VM_NAME) is starting.
 
 Next on the guest (console or SSH after netplan):
   1. Static IP 192.168.100.40/24 on $BRIDGE — see infra/netplan/terraform-runner.yaml.example
-  2. sudo hostnamectl set-hostname terraform-runner
-  3. sudo bash scripts/bootstrap-terraform-vm.sh  (from this repo on the guest)
+  2. hostnamectl set-hostname terraform-runner
+  3. bash scripts/bootstrap-terraform-vm.sh  (from this repo on the guest, as root)
 
 Docs: docs/terraform-runner-vm.md
 EOF

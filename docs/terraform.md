@@ -17,12 +17,12 @@ Terraform in this repo manages the **Proxmox layer** (VMs and optional LXC conta
 Create VM **110** (`terraform-runner`, `192.168.100.40`) on Proxmox **before** using Terraform here. Full steps: **[terraform-runner-vm.md](terraform-runner-vm.md)**.
 
 ```bash
-# On Proxmox host (set your template ID)
-export TEMPLATE_VM_ID=9000
-sudo bash scripts/proxmox-create-terraform-vm.sh
+# On Proxmox host (root shell — no sudo on Debian/PVE)
+export TEMPLATE_VM_ID=100
+bash scripts/proxmox-create-terraform-vm.sh
 
-# On the new guest after netplan
-sudo bash scripts/bootstrap-terraform-vm.sh
+# On the new guest after netplan (as root)
+bash scripts/bootstrap-terraform-vm.sh
 ```
 
 ## Prerequisites (Proxmox)

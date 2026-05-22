@@ -6,7 +6,8 @@ HOSTNAME="${HOSTNAME:-terraform-runner}"
 TERRAFORM_VERSION="${TERRAFORM_VERSION:-1.9.8}"
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
-  exec sudo HOSTNAME="$HOSTNAME" TERRAFORM_VERSION="$TERRAFORM_VERSION" "$0" "$@"
+  echo "Run as root on the guest (e.g. bash $0)" >&2
+  exit 1
 fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -51,7 +52,7 @@ cat <<'EOF'
 
 Bootstrap complete.
 
-Suggested next steps (as your normal user, not root):
+Suggested next steps:
   git clone <your-repo-url> ~/web_services
   cd ~/web_services/terraform
   cp terraform.tfvars.example terraform.tfvars

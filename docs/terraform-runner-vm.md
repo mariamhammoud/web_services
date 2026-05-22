@@ -9,7 +9,7 @@ Bootstrap a **dedicated QEMU VM** on Proxmox before you use Terraform to manage 
 | **IP** | `192.168.100.40/24` on `vmbr1` |
 | **Gateway** | `192.168.100.1` |
 | **Specs** | 2 vCPU, 4 GB RAM, 32 GB disk |
-| **OS** | Ubuntu Server 22.04 or 24.04 (same template as k8s nodes) |
+| **OS** | Ubuntu Server 22.04 or 24.04 (clone from template **100**) |
 
 Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8006` and SSH to other LAN VMs if you use remote-exec later.
 
@@ -23,7 +23,7 @@ Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8
    ```
    Use **110** if free.
 
-2. **Clone template** (Datacenter → your template VM → **Clone**)
+2. **Clone template 100** (Datacenter → template VM → **Clone**)
    - **VM ID:** `110`
    - **Name:** `terraform-runner`
    - **Full clone** (recommended)
@@ -39,7 +39,7 @@ Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8
 
 5. **Start** the VM and open **Console**. Complete Ubuntu install if the template is not fully configured.
 
-6. **Static IP (netplan)** — on the guest, e.g. `/etc/netplan/01-netcfg.yaml`:
+6. **Static IP (netplan)** — on the guest as **root**, e.g. `/etc/netplan/01-netcfg.yaml`:
    ```yaml
    network:
      version: 2
@@ -57,39 +57,40 @@ Not a k3s node — no cluster join. Only needs HTTPS to `https://192.168.100.1:8
    ```
    Adjust `ens18` if `ip -br link` shows another name. Then:
    ```bash
-   sudo netplan apply
+   netplan apply
    ```
 
    Copy from repo: `infra/netplan/terraform-runner.yaml.example`
 
-7. **Hostname**
+7. **Hostname** (on guest, root)
    ```bash
-   sudo hostnamectl set-hostname terraform-runner
+   hostnamectl set-hostname terraform-runner
    ```
 
-8. **Bootstrap tooling** (from your workstation, copy repo or clone on guest):
+8. **Bootstrap tooling** (copy repo to guest, then on guest as root):
    ```bash
-   scp -r /path/to/web_services user@192.168.100.40:~/
-   ssh user@192.168.100.40 'cd ~/web_services && sudo bash scripts/bootstrap-terraform-vm.sh'
+   bash ~/web_services/scripts/bootstrap-terraform-vm.sh
    ```
 
 9. **Verify from Proxmox or LAN**
    ```bash
    ping -c1 192.168.100.40
-   ssh user@192.168.100.40 'terraform version'
+   ssh root@192.168.100.40 'terraform version'
    ```
 
 10. Tick the checklist in [setup.md](setup.md) when done.
 
 ---
 
-## Option B — Script on the Proxmox host
+## Option B — Script on the Proxmox host (root shell)
 
-On the **Proxmox node** (SSH or shell), after cloning this repo or copying the script:
+On the **Proxmox node** you are already **root** — do not use `sudo` on Debian/PVE.
 
 ```bash
-# Required: ID of your Ubuntu template (cloud image or golden VM)
-export TEMPLATE_VM_ID=9000   # example — use qm list
+cd ~/web_services
+git pull origin dev
+
+export TEMPLATE_VM_ID=100
 
 # Optional overrides
 export TERRAFORM_VM_ID=110
@@ -97,10 +98,10 @@ export TERRAFORM_VM_NAME=terraform-runner
 export STORAGE=local-lvm
 export BRIDGE=vmbr1
 
-sudo bash /path/to/web_services/scripts/proxmox-create-terraform-vm.sh
+bash scripts/proxmox-create-terraform-vm.sh
 ```
 
-Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh`.
+Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh` as root.
 
 ---
 
@@ -111,7 +112,7 @@ Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh`
    ```bash
    cd ~/web_services/terraform
    cp terraform.tfvars.example terraform.tfvars
-   # Edit endpoint, token, template_vm_id, node name
+   # template_vm_id = 100, endpoint, API token
    bash ../scripts/terraform-init.sh
    bash ../scripts/terraform-import-existing.sh
    terraform plan
@@ -131,4 +132,4 @@ Then set netplan on the guest (step 6 above) and run `bootstrap-terraform-vm.sh`
 | `qm clone` fails — ID in use | Pick another ID; update this doc and `TERRAFORM_VM_ID` |
 | No IP on LAN | Check bridge `vmbr1`, netplan interface name, `netplan apply` |
 | Cannot reach Proxmox API | From guest: `curl -k https://192.168.100.1:8006/api2/json/version` |
-| Template ID unknown | `qm list` — note template VM ID; same as k8s clones |
+| Template ID | This cluster uses template **100** (`qm list`) |

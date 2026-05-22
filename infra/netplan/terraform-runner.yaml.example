@@ -1,5 +1,5 @@
 # /etc/netplan/01-terraform-runner.yaml on VM terraform-runner (192.168.100.40)
-# sudo cp to /etc/netplan/, adjust interface name (ip -br link), then: sudo netplan apply
+# cp to /etc/netplan/ on the guest (as root), adjust interface (ip -br link), then: netplan apply
 network:
   version: 2
   ethernets:
