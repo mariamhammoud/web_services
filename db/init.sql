@@ -12,6 +12,12 @@ CREATE USER IF NOT EXISTS 'wpuser'@'%' IDENTIFIED BY 'wpuser';
 -- Grant all privileges on the wordpress database to the wpuser
 GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'%';
 
+-- Prod WordPress (separate site from dev; same MariaDB host in current layout)
+CREATE DATABASE IF NOT EXISTS wordpress_prod
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON wordpress_prod.* TO 'wpuser'@'%';
+
 -- Flush privileges to ensure changes take effect
 FLUSH PRIVILEGES;
 
