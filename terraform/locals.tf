@@ -45,8 +45,8 @@ locals {
       vm_id     = 105
       name      = "k8s-worker-wordpress"
       ipv4      = "192.168.100.12"
-      cores     = 2
-      memory_mb = 4096
+      cores     = 4
+      memory_mb = 8192
       disk_gb   = 40
       tags      = ["k3s", "wordpress", "edge-nginx"]
       # Set enabled = true in terraform.tfvars when this VM exists in Proxmox (see k8s/README.md).
@@ -54,19 +54,13 @@ locals {
     }
   }
 
-  # Per-field overrides from tfvars (e.g. only vm_id + enabled for WordPress).
+  # Merge tfvars overrides; ignore null optional attributes (try() alone would keep nulls).
   cluster_vms = {
     for key, defaults in local.default_cluster_vms :
-    key => {
-      vm_id     = try(var.cluster_vms[key].vm_id, defaults.vm_id)
-      name      = try(var.cluster_vms[key].name, defaults.name)
-      ipv4      = try(var.cluster_vms[key].ipv4, defaults.ipv4)
-      cores     = try(var.cluster_vms[key].cores, defaults.cores)
-      memory_mb = try(var.cluster_vms[key].memory_mb, defaults.memory_mb)
-      disk_gb   = try(var.cluster_vms[key].disk_gb, defaults.disk_gb)
-      tags      = try(var.cluster_vms[key].tags, defaults.tags)
-      enabled   = try(var.cluster_vms[key].enabled, defaults.enabled)
-    }
+    key => merge(
+      defaults,
+      { for k, v in try(var.cluster_vms[key], {}) : k => v if v != null }
+    )
   }
 
   managed_vms = {
