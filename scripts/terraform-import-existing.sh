@@ -34,7 +34,8 @@ declare -A VM_IDS=(
 )
 
 IMPORT_ADDR='proxmox_virtual_environment_vm.cluster'
-IMPORT_PREFIX="proxmox-ve/${NODE}/qemu"
+# bpg/proxmox import format: <node_name>/<vm_id> (not proxmox-ve/node/qemu/id)
+IMPORT_PREFIX="${NODE}"
 
 for key in "${!VM_IDS[@]}"; do
   vm_id="${VM_IDS[$key]}"

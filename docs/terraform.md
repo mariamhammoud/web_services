@@ -54,10 +54,12 @@ terraform plan
 Manual import (one VM):
 
 ```bash
-terraform import 'proxmox_virtual_environment_vm.cluster["k8s-master"]' proxmox-ve/pve/qemu/101
+terraform import 'proxmox_virtual_environment_vm.cluster["k8s-master"]' sd-178529/101
 ```
 
-Replace `pve` with `proxmox_node_name` and `101` with the VM ID.
+Use `proxmox_node_name` from tfvars and the VM ID: `sd-178529/101` format.
+
+**Do not run `terraform apply` while plan shows resources to create** — that would try to provision duplicate VMs. Fix imports until plan shows no creates.
 
 After import, `terraform plan` should show **no changes** or only minor drift. `lifecycle.ignore_changes` in `vms.tf` avoids fighting guest disks/netplan on brownfield clusters.
 
