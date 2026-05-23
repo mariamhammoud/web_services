@@ -71,7 +71,7 @@ To scrape the Docker host from containers on Linux, add `extra_hosts: ["host.doc
 
 ## Dashboards
 
-Place JSON dashboard files in `grafana/dashboards/`. Grafana loads them on startup and every 30 seconds.
+Provisioned dashboards live under `k8s/monitoring/config/dashboards/` (Production, Development, Infrastructure folders). Docker Compose mounts that tree automatically.
 
 Import community dashboards from [grafana.com/grafana/dashboards](https://grafana.com/grafana/dashboards/) (e.g. Prometheus stats ID `3662`).
 

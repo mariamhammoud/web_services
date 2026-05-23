@@ -1,0 +1,133 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 2, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "options": {
+        "code": { "language": "plaintext", "showLineNumbers": false },
+        "content": "HTTPS reachability via **blackbox-exporter** (`blackbox-wordpress` job).",
+        "mode": "markdown"
+      },
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "0": { "color": "red", "index": 0, "text": "DOWN" },
+                "1": { "color": "green", "index": 1, "text": "UP" }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 2 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "targets": [{
+        "expr": "probe_success{job=\"blackbox-wordpress\",instance=\"$site\"}",
+        "legendFormat": "{{instance}}",
+        "refId": "A"
+      }],
+      "title": "Site up",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 2 },
+      "id": 2,
+      "options": { "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "targets": [{
+        "expr": "probe_duration_seconds{job=\"blackbox-wordpress\",instance=\"$site\"}",
+        "legendFormat": "duration",
+        "refId": "A"
+      }],
+      "title": "Probe duration",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 } },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 2 },
+      "id": 3,
+      "options": { "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "targets": [{
+        "expr": "probe_http_status_code{job=\"blackbox-wordpress\",instance=\"$site\"}",
+        "legendFormat": "HTTP",
+        "refId": "A"
+      }],
+      "title": "HTTP status",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "max": 1, "min": 0, "unit": "percentunit" } },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 7 },
+      "id": 4,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{
+        "expr": "probe_success{job=\"blackbox-wordpress\",instance=\"$site\"}",
+        "legendFormat": "{{instance}}",
+        "refId": "A"
+      }],
+      "title": "Probe success over time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 15 },
+      "id": 5,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [{
+        "expr": "probe_duration_seconds{job=\"blackbox-wordpress\",instance=\"$site\"}",
+        "legendFormat": "{{instance}}",
+        "refId": "A"
+      }],
+      "title": "Probe duration over time",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["wordpress", "blackbox", "production"],
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": true, "text": "https://wp.cloud-ip.cc", "value": "https://wp.cloud-ip.cc" },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Site",
+        "multi": false,
+        "name": "site",
+        "options": [
+          { "selected": true, "text": "prod — wp.cloud-ip.cc", "value": "https://wp.cloud-ip.cc" },
+          { "selected": false, "text": "dev — dev.wp.cloud-ip.cc", "value": "https://dev.wp.cloud-ip.cc" }
+        ],
+        "query": "https://wp.cloud-ip.cc,https://dev.wp.cloud-ip.cc",
+        "skipUrlSync": false,
+        "type": "custom"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "WordPress uptime",
+  "uid": "wp-uptime-production",
+  "version": 1
+}

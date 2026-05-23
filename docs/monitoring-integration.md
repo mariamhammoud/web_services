@@ -67,7 +67,9 @@ kubectl -n monitoring rollout restart deployment/grafana
 bash scripts/monitoring-check-targets.sh
 ```
 
-Grafana: **Dashboards → browse → “Terraform runner”** (not the imported Node Exporter dashboard — that only lists k3s nodes).
+Grafana: **Dashboards → Infrastructure → Terraform runner** (not the imported Node Exporter dashboard — that only lists k3s nodes).
+
+Provisioned folders: **Production**, **Development**, **Infrastructure**. WordPress dashboards use template variables **`namespace`** (`prod` \| `dev`) and **`site`** (probe URLs).
 
 Verify metrics exist:
 
@@ -86,12 +88,30 @@ kubectl -n monitoring rollout restart deployment/grafana
 
 **Datasource UID:** provisioned Prometheus uses `uid: prometheus`. In Grafana → Connections → Data sources → Prometheus, set **UID** to `prometheus` if panels show “no data” but targets are UP.
 
+## Grafana folders, variables, and RBAC
+
+| Folder | Dashboards | Default variable |
+|--------|------------|------------------|
+| Production | WordPress Kubernetes, WordPress uptime | `namespace=prod`, prod site URL |
+| Development | WordPress Kubernetes, WordPress uptime | `namespace=dev`, dev site URL |
+| Infrastructure | Terraform runner | — |
+
+Restrict who sees which folder (optional, idempotent):
+
+```bash
+bash scripts/grafana-bootstrap-teams-rbac.sh
+# DEV_GRAFANA_USER=dev-monitor DEV_GRAFANA_PASSWORD='...'  # optional Viewer account
+```
+
+Assign users to teams in Grafana (**Administration → Teams**) or via the script. Dev accounts must use org role **Viewer**; **Editor** bypasses folder ACLs in Grafana OSS.
+
 ## Grafana dashboards to import
 
 | ID | Use |
 |----|-----|
-| *(provisioned)* | **Terraform runner** — `k8s/monitoring/config/dashboards/terraform-runner.json` |
-| **13626** | Blackbox / uptime (WordPress URLs) |
+| *(provisioned)* | **Terraform runner** — Infrastructure folder |
+| *(provisioned)* | **WordPress Kubernetes / uptime** — Production & Development folders |
+| **13626** | Blackbox / uptime (optional; provisioned dashboards cover WordPress URLs) |
 | **9614** | NGINX Ingress controller (if `ingress-nginx` job is UP) |
 | **19993** | Argo CD (if Argo metrics services are UP) |
 

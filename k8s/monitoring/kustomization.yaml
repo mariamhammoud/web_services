@@ -29,7 +29,11 @@ configMapGenerator:
       - default.yml=config/grafana-dashboards.yaml
   - name: grafana-dashboard-files
     files:
-      - terraform-runner.json=config/dashboards/terraform-runner.json
+      - production/wordpress-kubernetes.json=config/dashboards/production/wordpress-kubernetes.json
+      - production/wordpress-uptime.json=config/dashboards/production/wordpress-uptime.json
+      - development/wordpress-kubernetes.json=config/dashboards/development/wordpress-kubernetes.json
+      - development/wordpress-uptime.json=config/dashboards/development/wordpress-uptime.json
+      - infrastructure/terraform-runner.json=config/dashboards/infrastructure/terraform-runner.json
 
 generatorOptions:
   disableNameSuffixHash: true

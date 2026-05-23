@@ -39,7 +39,17 @@ Then deploy from an admin host (below). Proxmox DNAT **13000 → 3000** continue
 
 ## Deploy
 
-Run **only on k8s-master or k8s-worker-cicd** (not on the monitoring VM unless you configure `KUBECONFIG`).
+Run **only on k8s-master or k8s-worker-cicd** — not on `k8s-worker-monitoring`.
+
+On an agent, `/etc/rancher/k3s/k3s.yaml` is missing or useless and `kubectl` falls back to `http://localhost:8080` (**connection refused**). Use the control plane or cicd host instead.
+
+```bash
+# from your laptop, or SSH to 192.168.100.10 (master) or 192.168.100.20 (cicd)
+ssh vm@192.168.100.10   # example
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml   # master
+# export KUBECONFIG=/opt/argocd/kubeconfig  # cicd, if that is how it is set up
+kubectl cluster-info   # must show https://192.168.100.10:6443 — not localhost:8080
+```
 
 ```bash
 # admin host (master or cicd)
@@ -110,7 +120,34 @@ kubectl -n monitoring port-forward svc/grafana 3000:3000
 kubectl -n monitoring port-forward svc/prometheus 9090:9090
 ```
 
+## Grafana folders and dashboards (provisioned)
+
+| Folder | Dashboards |
+|--------|------------|
+| **Production** | WordPress Kubernetes (`namespace` default **prod**), WordPress uptime (default prod URL) |
+| **Development** | Same titles; defaults **dev** / `dev.wp.cloud-ip.cc` |
+| **Infrastructure** | Terraform runner |
+
+Both WordPress dashboards expose variables **`namespace`** (`prod` \| `dev`) and **`site`** (HTTPS URLs) so you can still compare environments from either folder.
+
+### Teams and folder RBAC (optional)
+
+After deploy, restrict folder access by team (dev users must be org **Viewer**, not Editor):
+
+```bash
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+bash scripts/grafana-bootstrap-teams-rbac.sh
+
+# Optional dedicated dev login:
+export DEV_GRAFANA_USER=dev-monitor DEV_GRAFANA_PASSWORD='...'
+bash scripts/grafana-bootstrap-teams-rbac.sh
+```
+
+Creates teams `production-operators` and `development-operators`, sets folder ACLs, and optionally a Viewer user in the dev team.
+
 ## Grafana dashboards (import by ID)
+
+Community dashboards (import into the right folder in the UI):
 
 | ID | Use |
 |----|-----|
@@ -118,7 +155,7 @@ kubectl -n monitoring port-forward svc/prometheus 9090:9090
 | **1860** | Node Exporter Full |
 | **15757** | Kubernetes / Views (kube-state-metrics) |
 
-**Explore** → check `up`, `kube_pod_status_phase`, `node_cpu_seconds_total`.
+**Explore** → check `up`, `kube_pod_status_phase{namespace="$namespace"}`, `probe_success{job="blackbox-wordpress"}`.
 
 ## App metrics (WordPress / Argo / ingress)
 
