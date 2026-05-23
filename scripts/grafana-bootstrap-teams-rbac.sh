@@ -39,7 +39,13 @@ load_admin_password() {
   GRAFANA_PASSWORD="$(
     kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' 2>/dev/null | base64 -d
   )" || true
-  [[ -n "${GRAFANA_PASSWORD}" ]] || die "Could not read grafana-admin secret; export GRAFANA_PASSWORD"
+  [[ -n "${GRAFANA_PASSWORD}" ]] || die "$(cat <<EOF
+Could not load Grafana admin password.
+  • On k8s-master: export KUBECONFIG=/etc/rancher/k3s/k3s.yaml  (reads secret monitoring/grafana-admin)
+  • Any host: export GRAFANA_PASSWORD='<admin-password>' GRAFANA_URL=http://192.168.100.30:3000
+DEV_GRAFANA_USER / DEV_GRAFANA_PASSWORD only set the new dev account; they are not the admin login.
+EOF
+)"
 }
 
 grafana_curl() {
