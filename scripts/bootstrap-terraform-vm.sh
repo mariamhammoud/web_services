@@ -3,7 +3,8 @@
 set -euo pipefail
 
 HOSTNAME="${HOSTNAME:-terraform-runner}"
-TERRAFORM_VERSION="${TERRAFORM_VERSION:-1.9.8}"
+# Empty or "latest" = newest terraform in HashiCorp apt; set e.g. 1.9.8 to pin.
+TERRAFORM_VERSION="${TERRAFORM_VERSION:-latest}"
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
   echo "Run as root on the guest (e.g. bash $0)" >&2
@@ -28,24 +29,26 @@ apt-get install -y -qq \
   git \
   gnupg \
   openssh-client \
+  python3 \
   qemu-guest-agent \
   unzip
 
 systemctl enable qemu-guest-agent
 systemctl start qemu-guest-agent || true
 
-if ! command -v terraform >/dev/null 2>&1; then
-  echo "==> Install Terraform ${TERRAFORM_VERSION}"
-  install -d /usr/share/keyrings
-  curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-  echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(. /etc/os-release && echo "${VERSION_CODENAME:-$UBUNTU_CODENAME}") main" \
-    > /etc/apt/sources.list.d/hashicorp.list
-  apt-get update -qq
-  apt-get install -y -qq "terraform=${TERRAFORM_VERSION}*"
-fi
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=terraform-install.sh
+source "${SCRIPT_DIR}/terraform-install.sh"
+
+echo "==> Install/upgrade Terraform"
+_tf_ver="$(terraform_install_resolve_version "${TERRAFORM_VERSION}")"
+terraform_install_binary "${_tf_ver}"
+echo "    installed ${_tf_ver} -> /usr/local/bin/terraform"
+terraform_install_remove_apt_package
 
 echo "==> Versions"
-terraform version
+export PATH="/usr/local/bin:${PATH}"
+terraform_install_verify
 git --version
 
 cat <<'EOF'
