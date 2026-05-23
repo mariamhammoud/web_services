@@ -88,6 +88,66 @@ kubectl -n monitoring rollout restart deployment/grafana
 
 **Datasource UID:** provisioned Prometheus uses `uid: prometheus`. In Grafana → Connections → Data sources → Prometheus, set **UID** to `prometheus` if panels show “no data” but targets are UP.
 
+## Mental model: prod vs dev in Grafana
+
+This project does **not** run two Grafana instances or two Prometheus servers for prod and dev. Both environments live in the **same k3s cluster** (`prod` and `dev` namespaces, two public URLs). Grafana shows them as **two views** of one metrics backend.
+
+### What you have (one stack)
+
+```text
+                    ┌─────────────────────────────────────┐
+                    │  One Grafana (grafana.wp.cloud-ip.cc) │
+                    │  One Prometheus datasource            │
+                    └─────────────────────────────────────┘
+                           │                    │
+              ┌────────────┴───────┐   ┌────────┴────────────┐
+              │ Folder: Production │   │ Folder: Development │
+              │ default: prod    │   │ default: dev        │
+              └────────────┬───────┘   └────────┬────────────┘
+                           │                    │
+              PromQL: namespace=prod   PromQL: namespace=dev
+              blackbox: wp.cloud-ip.cc blackbox: dev.wp…
+              (variables can switch)   (variables can switch)
+```
+
+| Layer | How prod vs dev are separated |
+|-------|-------------------------------|
+| **Prometheus** | Single scraper; series differ by Kubernetes **`namespace`** (`prod`, `dev`) and by blackbox **`instance`** (HTTPS URL) |
+| **Grafana folders** | **Production** vs **Development** — same dashboard types, different default folder when you open them |
+| **Dashboard variables** | **`namespace`** = `prod` \| `dev`; **`site`** = prod vs dev URL — switch at the top of a dashboard without changing login |
+| **Teams / RBAC** (optional) | `production-operators` vs `development-operators` — limits **which folders a user sees**, not how metrics are stored |
+
+### Logins: not “two passwords for two Grafanas”
+
+| Account | Purpose | Required? |
+|---------|---------|-----------|
+| **`admin`** (password in `grafana-admin` Secret) | Full access; all folders | Yes (default) |
+| **`dev-monitor`** (or any user on `development-operators`) | **Viewer** — **Development** + **Infrastructure** only; **Production** folder hidden | Optional (`DEV_GRAFANA_*` + `scripts/grafana-bootstrap-teams-rbac.sh`) |
+
+You do **not** need a separate “prod user” unless policy requires it. Most operators use **admin** or membership in **`production-operators`**.
+
+- **`DEV_GRAFANA_PASSWORD`** sets the **new dev account**, not the admin password.
+- Run the RBAC script from **k8s-master** (or set `GRAFANA_PASSWORD` + `GRAFANA_URL` manually on other hosts). See [k8s/monitoring/README.md](../k8s/monitoring/README.md).
+
+### Typical usage
+
+- **Admin:** log in once → open **Production** or **Development** → use **Namespace** / **Site** dropdowns to compare envs.
+- **dev-monitor:** log in → sees **Development** (+ **Infrastructure**); **Production** is blocked by team folder ACLs.
+
+### What this is not
+
+| Not implemented | Notes |
+|-----------------|--------|
+| Second Grafana per environment | Would only be needed for separate clusters or hard compliance isolation |
+| Second Prometheus per environment | Optional later; today one TSDB holds all series |
+| Automatic “prod login” vs “dev login” for the same URL | Only optional **different Grafana users** for access control |
+
+### Soft vs hard isolation
+
+**Current setup (soft):** Anyone with **Admin** or **Editor** can still choose `namespace=prod` on a dashboard in the Development folder. Folders and teams guide UX and restrict **Viewers**; they do not split the database.
+
+**Hard isolation** (not in repo today): separate Prometheus + Grafana datasource per env, or separate clusters, plus stricter RBAC.
+
 ## Grafana folders, variables, and RBAC
 
 | Folder | Dashboards | Default variable |
@@ -95,6 +155,8 @@ kubectl -n monitoring rollout restart deployment/grafana
 | Production | WordPress Kubernetes, WordPress uptime | `namespace=prod`, prod site URL |
 | Development | WordPress Kubernetes, WordPress uptime | `namespace=dev`, dev site URL |
 | Infrastructure | Terraform runner | — |
+
+Full mental model: [Mental model: prod vs dev in Grafana](#mental-model-prod-vs-dev-in-grafana) (above).
 
 Restrict who sees which folder (optional, idempotent):
 

@@ -5,6 +5,7 @@ Shared config (`prometheus/`, `grafana/provisioning/`) for **Docker Compose** or
 | Platform | Guide |
 |----------|--------|
 | **Kubernetes (recommended)** | [k8s/monitoring/README.md](../k8s/monitoring/README.md) · [Integration checklist](../docs/monitoring-integration.md) |
+| **Prod vs dev in Grafana** | [Mental model](../docs/monitoring-integration.md#mental-model-prod-vs-dev-in-grafana) (one Grafana, folders + variables — not two servers) |
 | Docker Compose (VM without k3s) | Below |
 
 ## Docker Compose

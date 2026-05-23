@@ -136,6 +136,24 @@ kubectl -n monitoring port-forward svc/prometheus 9090:9090
 
 Both WordPress dashboards expose variables **`namespace`** (`prod` \| `dev`) and **`site`** (HTTPS URLs) so you can still compare environments from either folder.
 
+### Prod vs dev mental model (summary)
+
+**One Grafana, one Prometheus** — not two installs. Prod and dev are the same cluster (`prod` / `dev` namespaces and two HTTPS URLs). Grafana separates them with **folders**, **dashboard variables**, and optional **teams** — not with two Grafana URLs or two required logins.
+
+```text
+  One Grafana + one Prometheus
+       ├── Folder Production  (defaults: namespace=prod, prod URL)
+       ├── Folder Development (defaults: namespace=dev, dev URL)
+       └── Folder Infrastructure (terraform-runner)
+```
+
+| Login | Role | Sees |
+|-------|------|------|
+| `admin` (Secret `grafana-admin`) | Admin | Everything |
+| `dev-monitor` (optional) | Viewer on `development-operators` | Development + Infrastructure only |
+
+Details, diagrams, and isolation notes: [docs/monitoring-integration.md — Mental model](../../docs/monitoring-integration.md#mental-model-prod-vs-dev-in-grafana).
+
 ### Teams and folder RBAC (optional)
 
 After deploy, restrict folder access by team (dev users must be org **Viewer**, not Editor):
