@@ -63,16 +63,17 @@ variable "dns_servers" {
 
 variable "cluster_vms" {
   type = map(object({
-    vm_id     = number
-    name      = string
-    ipv4      = string # /24 host address without prefix; guest netplan matches docs/setup.md
-    cores     = number
-    memory_mb = number
-    disk_gb   = number
-    tags      = optional(list(string), [])
-    enabled   = optional(bool, true)
+    vm_id     = optional(number)
+    name      = optional(string)
+    ipv4      = optional(string) # guest netplan; see docs/setup.md
+    cores     = optional(number)
+    memory_mb = optional(number)
+    disk_gb   = optional(number)
+    tags      = optional(list(string))
+    enabled   = optional(bool)
   }))
-  description = "Cluster VM definitions. Keys are stable Terraform map keys; name is the Proxmox/qm display name."
+  default     = {}
+  description = "Per-VM overrides merged into locals.tf defaults (e.g. only vm_id + enabled for WordPress)."
 }
 
 variable "enable_qemu_agent" {

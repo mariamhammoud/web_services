@@ -21,6 +21,7 @@ NODE="$(grep -E '^[[:space:]]*proxmox_node_name[[:space:]]*=' terraform.tfvars |
 if ! grep -q 'k8s-worker-wordpress' terraform.tfvars; then
   echo "Add to terraform.tfvars (adjust vm_id if qm list differs):" >&2
   cat >&2 <<'EOF'
+# In terraform/terraform.tfvars (partial override is OK):
 cluster_vms = {
   k8s-worker-wordpress = {
     vm_id   = 105
@@ -41,4 +42,5 @@ echo "IMPORT k8s-worker-wordpress -> $import_id"
 echo "Confirm on Proxmox: qm config $WORDPRESS_VM_ID | grep -E 'name|scsi0'"
 terraform import "$IMPORT_ADDR" "$import_id"
 echo ""
-echo "Next: terraform plan  (align locals/tfvars if CPU/RAM/name drift appears)"
+echo "Next: cd $TF_DIR && terraform plan"
+echo "      (align tfvars if CPU/RAM/name drift appears)"

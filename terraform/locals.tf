@@ -50,7 +50,11 @@ locals {
     }
   }
 
-  cluster_vms = merge(local.default_cluster_vms, var.cluster_vms)
+  # Deep-merge overrides so tfvars can set only vm_id / enabled without repeating all fields.
+  cluster_vms = {
+    for key, defaults in local.default_cluster_vms :
+    key => merge(defaults, lookup(var.cluster_vms, key, {}))
+  }
 
   managed_vms = {
     for key, vm in local.cluster_vms : key => vm if try(vm.enabled, true)
