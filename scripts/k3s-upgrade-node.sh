@@ -16,10 +16,16 @@ has_unit() {
   systemctl list-unit-files --type=service --no-legend "${1}.service" 2>/dev/null | grep -q .
 }
 
+# Control-plane only: join token file exists. Workers may have a stray server/ dir or k3s.service
+# after a mistaken install — do not treat those as server.
 k3s_role=""
-if [[ -d /var/lib/rancher/k3s/server ]] || has_unit k3s; then
+if [[ -f /var/lib/rancher/k3s/server/node-token ]]; then
   k3s_role="server"
 elif [[ -d /var/lib/rancher/k3s/agent ]] || has_unit k3s-agent; then
+  k3s_role="agent"
+elif has_unit k3s; then
+  echo "WARN: k3s.service present but this host is not the cluster server (no node-token)." >&2
+  echo "      Treating as agent. Remove mistaken server install if upgrade fails." >&2
   k3s_role="agent"
 fi
 

@@ -63,6 +63,20 @@ echo 'node-name: k8s-worker-wordpress' | sudo tee /etc/rancher/k3s/config.yaml
 
 Verify from master: `kubectl get node k8s-worker-wordpress`
 
+### Worker upgraded as server (`Detected role: server`, `k3s.service` failed)
+
+The upgrade script used to treat any `server/` directory as control-plane. On a **worker**, remove the mistaken server install and reinstall the **agent** with join env vars (token from `k3s-print-join-token.sh` on master):
+
+```bash
+sudo systemctl stop k3s k3s-agent 2>/dev/null || true
+sudo /usr/local/bin/k3s-uninstall.sh 2>/dev/null || true   # removes mistaken k3s.service only
+sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<TOKEN>' \
+  INSTALL_K3S_VERSION=v1.35.5+k3s1 \
+  bash scripts/k3s-install-agent.sh
+```
+
+Then from master: `kubectl get node k8s-worker-mariadb`
+
 ### k3s-agent crash loop (`activating`, exit-code 1)
 
 If `systemctl status k3s-agent` shows **auto-restart** and old containerd tasks in the cgroup, stop the service and clear stale processes before upgrading again.
