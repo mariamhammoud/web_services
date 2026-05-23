@@ -29,7 +29,7 @@ bash scripts/bootstrap-terraform-vm.sh
 
 ## Prerequisites (Proxmox)
 
-1. **API token** — Datacenter → Permissions → API Tokens. Suggested role on the node: `PVEVMAdmin` scoped to this cluster, or a custom role with `VM.Allocate`, `VM.Config`, `Datastore.AllocateSpace`.
+1. **API token** — [proxmox-api-token.md](proxmox-api-token.md) or `bash scripts/proxmox-create-terraform-api-token.sh` on the Proxmox host. Use `proxmox_node_name = "sd-178529"`.
 2. **Template VM** — Ubuntu Server cloud image or a prepared golden image; note its **VM ID** (`template_vm_id` in tfvars).
 3. **Network** — `vmbr1` and `192.168.100.0/24` per [setup.md](setup.md).
 

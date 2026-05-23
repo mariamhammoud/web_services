@@ -85,7 +85,7 @@ Update this section when VMs are created in Proxmox and reachable, then commit s
 | k8s-worker1 | 102   | 192.168.100.11   | [x]                | [x]                  |
 | k8s-worker-cicd | 103 | 192.168.100.20   | [x]                | [x]                  |
 | k8s-worker-monitoring | 104 | 192.168.100.30   | [x]                | [x]                  |
-| terraform-runner | 110 | 192.168.100.40   | [ ]                | [ ]                  |
+| terraform-runner | 110 | 192.168.100.40   | [x]                | [x]                  |
 
 ## Netplan Configuration Example
 Each VM uses Ubuntu Server with netplan. Example for k8s-master:

@@ -2,7 +2,7 @@
 # Or export: export TF_VAR_proxmox_api_token='user@pam!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
 
 proxmox_endpoint     = "https://192.168.100.1:8006"
-proxmox_node_name    = "pve"
+proxmox_node_name    = "sd-178529"
 proxmox_insecure_tls = true
 
 # API token with VM.Allocate, VM.Config, Datastore.AllocateSpace on the target node (least privilege).
