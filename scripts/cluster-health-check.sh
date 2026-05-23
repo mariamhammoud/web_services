@@ -34,13 +34,16 @@ fi
 echo ""
 echo "========== cert-manager =========="
 kubectl get pods -n cert-manager -o wide
-for pod in cert-manager cert-manager-webhook cert-manager-cainjector; do
-  restarts="$(kubectl get pods -n cert-manager -l app.kubernetes.io/name="${pod}" -o jsonpath='{.items[0].status.containerStatuses[0].restartCount}' 2>/dev/null || \
-    kubectl get pods -n cert-manager --no-headers 2>/dev/null | awk -v p="$pod" '$1 ~ p {print $4}' | head -1)"
-  if [[ -n "${restarts:-}" && "${restarts}" != "0" ]]; then
-    warn "cert-manager pod $pod restartCount=$restarts (often OK after node reboot; check logs if increasing)"
+CM_NOT_READY="$(kubectl get pods -n cert-manager --no-headers 2>/dev/null | awk '$2!="1/1" && $3!="Completed" {print}')"
+if [[ -n "$CM_NOT_READY" ]]; then
+  warn "cert-manager pods not Ready:\n$CM_NOT_READY"
+else
+  ok "cert-manager pods Ready"
+  HIGH_RESTARTS="$(kubectl get pods -n cert-manager --no-headers 2>/dev/null | awk '$4+0 >= 10 {print $1" restarts="$4}')"
+  if [[ -n "$HIGH_RESTARTS" ]]; then
+    warn "cert-manager high restart count (investigate):\n$HIGH_RESTARTS"
   fi
-done
+fi
 
 echo ""
 echo "========== Certificates (all namespaces) =========="
