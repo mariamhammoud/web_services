@@ -86,7 +86,8 @@ Example in `terraform.tfvars.example` — container `terraform-runner` at `192.1
 ## State and secrets
 
 - Default: **local** state in `terraform/terraform.tfstate` (gitignored).
-- For a shared runner, configure a remote backend in `versions.tf` (S3, Terraform Cloud, etc.).
+- **Operations guide:** [terraform-operations.md](terraform-operations.md) — backup state, WordPress import, day-to-day `plan`.
+- Remote backend example: [terraform/backends.remote.s3.example.hcl](../terraform/backends.remote.s3.example.hcl).
 - Never commit `terraform.tfvars` or API tokens.
 
 ## CI / lint

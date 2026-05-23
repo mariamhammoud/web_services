@@ -17,6 +17,7 @@ lan_bridge   = "vmbr1"
 
 # Existing cluster (docs/setup.md). Import before first apply — see docs/terraform.md.
 # k8s-worker-wordpress: set enabled = true and correct vm_id once the VM exists in Proxmox.
+# Step 3 (WordPress): confirm VM ID with `qm list` on Proxmox, then uncomment:
 cluster_vms = {
   # k8s-worker-wordpress = {
   #   vm_id   = 105
