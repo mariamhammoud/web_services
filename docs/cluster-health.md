@@ -35,6 +35,40 @@ Verify:
 kubectl get nodes -o custom-columns=NAME:.metadata.name,VERSION:.status.nodeInfo.kubeletVersion
 ```
 
+### k3s-agent crash loop (`activating`, exit-code 1)
+
+If `systemctl status k3s-agent` shows **auto-restart** and old containerd tasks in the cgroup, stop the service and clear stale processes before upgrading again.
+
+On the **worker** (as root):
+
+```bash
+cd ~/web_services
+bash scripts/k3s-restart-agent-clean.sh
+```
+
+If it still fails, read the error:
+
+```bash
+sudo journalctl -u k3s-agent -n 50 --no-pager
+```
+
+Then reinstall the target version and restart:
+
+```bash
+export INSTALL_K3S_VERSION=v1.35.5+k3s1
+curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${INSTALL_K3S_VERSION}" sh -s - agent
+bash scripts/k3s-restart-agent-clean.sh
+```
+
+From **k8s-master**, cordon/drain before disruptive fixes on a worker (optional):
+
+```bash
+kubectl cordon k8s-worker-wordpress
+kubectl drain k8s-worker-wordpress --ignore-daemonsets --delete-emptydir-data
+# fix on the worker, then:
+kubectl uncordon k8s-worker-wordpress
+```
+
 ---
 
 ## 2. cert-manager restarts
