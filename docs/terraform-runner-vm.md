@@ -80,6 +80,7 @@ As **root** on the guest:
 1. Netplan — `infra/netplan/terraform-runner.yaml.example` → `/etc/netplan/`, then `netplan apply`
 2. `hostnamectl set-hostname terraform-runner`
 3. `bash ~/web_services/scripts/bootstrap-terraform-vm.sh`
+4. **Grafana metrics** (optional): `sudo bash ~/web_services/scripts/install-node-exporter-terraform-vm.sh` — then on k8s-master apply `k8s/monitoring` (see [monitoring-integration.md](monitoring-integration.md))
 
 ---
 

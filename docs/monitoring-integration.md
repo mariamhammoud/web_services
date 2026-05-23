@@ -6,7 +6,8 @@ Prometheus and Grafana run **in-cluster** (`k8s/monitoring/`).
 
 ```text
 Prometheus (monitoring namespace)
-  ├── node-exporter (all nodes)
+  ├── node-exporter (all k3s nodes)
+  ├── node-exporter-external → terraform-runner (192.168.100.40)
   ├── kube-state-metrics
   ├── ingress-nginx controller :10254 (if installed)
   ├── Argo CD metrics Services (after helm upgrade)
@@ -41,13 +42,38 @@ Open **http://192.168.100.30:9090/targets** and confirm:
 | `blackbox-wordpress` | **UP** (2 probes: prod + dev URLs) |
 | `ingress-nginx` | **UP** if ingress-nginx controller is installed |
 | `kubernetes-services` | **UP** for Argo `*-metrics` services |
-| `node-exporter` | **UP** on each node |
+| `node-exporter` | **UP** on each k3s node |
+| `node-exporter-external` | **UP** (`terraform-runner` @ 192.168.100.40) |
 | `kube-state-metrics` | **UP** |
+
+### Terraform runner VM (192.168.100.40)
+
+Not a k3s node; scrape it with a static Prometheus job and show **Terraform runner** in Grafana.
+
+**On terraform-runner** (once):
+
+```bash
+cd ~/web_services
+git pull origin dev
+sudo bash scripts/install-node-exporter-terraform-vm.sh
+```
+
+**On k8s-master or cicd**:
+
+```bash
+kubectl apply -k k8s/monitoring
+kubectl -n monitoring rollout restart deployment/prometheus
+kubectl -n monitoring rollout restart deployment/grafana
+bash scripts/monitoring-check-targets.sh
+```
+
+Grafana: open **Dashboards → Terraform runner** (provisioned) or **http://192.168.100.30:3000** (DNAT `13000` if configured).
 
 ## Grafana dashboards to import
 
 | ID | Use |
 |----|-----|
+| *(provisioned)* | **Terraform runner** — `k8s/monitoring/config/dashboards/terraform-runner.json` |
 | **13626** | Blackbox / uptime (WordPress URLs) |
 | **9614** | NGINX Ingress controller (if `ingress-nginx` job is UP) |
 | **19993** | Argo CD (if Argo metrics services are UP) |

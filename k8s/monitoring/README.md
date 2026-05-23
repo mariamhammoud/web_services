@@ -71,6 +71,7 @@ Wait until pods are **Running** (Prometheus, Grafana, kube-state-metrics on `.30
 | `prometheus` | Self |
 | `kube-state-metrics` | Cluster object metrics (deployments, pods, nodes, …) |
 | `node-exporter` | CPU/RAM/disk on **each** k3s node |
+| `node-exporter-external` | **terraform-runner** `192.168.100.40` (host `prometheus-node-exporter`) |
 | `kubernetes-pods` | Pods with `prometheus.io/scrape: "true"` |
 | `kubernetes-services` | Services with `prometheus.io/scrape: "true"` |
 

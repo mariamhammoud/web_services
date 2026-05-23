@@ -27,6 +27,9 @@ configMapGenerator:
   - name: grafana-dashboards
     files:
       - default.yml=config/grafana-dashboards.yaml
+  - name: grafana-dashboard-files
+    files:
+      - terraform-runner.json=config/dashboards/terraform-runner.json
 
 generatorOptions:
   disableNameSuffixHash: true

@@ -22,5 +22,17 @@ echo "==> blackbox-exporter"
 kubectl get deploy,svc -n monitoring -l app.kubernetes.io/name=blackbox-exporter 2>/dev/null || true
 
 echo ""
+echo "==> node-exporter on terraform-runner (192.168.100.40:9100)"
+if command -v curl >/dev/null 2>&1; then
+  if curl -sf --max-time 3 http://192.168.100.40:9100/metrics >/dev/null 2>&1; then
+    echo "    OK: metrics reachable from this host"
+  else
+    echo "    WARN: cannot reach :9100 — on terraform-runner run: sudo bash scripts/install-node-exporter-terraform-vm.sh"
+  fi
+else
+  echo "    (install node-exporter on terraform-runner; see docs/monitoring-integration.md)"
+fi
+
+echo ""
 echo "==> Open in browser: http://192.168.100.30:9090/targets"
-echo "    Expect UP: blackbox-wordpress, ingress-nginx (if controller exists), kubernetes-services (Argo metrics)"
+echo "    Expect UP: node-exporter-external, blackbox-wordpress, ingress-nginx, kubernetes-services (Argo)"

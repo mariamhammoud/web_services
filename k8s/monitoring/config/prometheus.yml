@@ -11,6 +11,14 @@ scrape_configs:
     static_configs:
       - targets: ["kube-state-metrics.monitoring.svc:8080"]
 
+  # Terraform runner VM (not a k3s node) — install node-exporter on 192.168.100.40 first
+  - job_name: node-exporter-external
+    static_configs:
+      - targets: ["192.168.100.40:9100"]
+        labels:
+          instance: terraform-runner
+          role: terraform
+
   - job_name: node-exporter
     kubernetes_sd_configs:
       - role: pod
