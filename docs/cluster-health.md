@@ -1,0 +1,74 @@
+# Cluster health fixes
+
+Run on **k8s-master** (`kubectl` / `KUBECONFIG=/etc/rancher/k3s/k3s.yaml`).
+
+## Quick check
+
+```bash
+cd ~/web_services
+bash scripts/cluster-health-check.sh
+```
+
+---
+
+## 1. k3s version skew (monitoring on v1.35.5, others on v1.35.4)
+
+**Goal:** all nodes on the same patch (recommend **v1.35.5+k3s1**).
+
+```bash
+bash scripts/k3s-align-cluster-versions.sh
+```
+
+On **each node** that is still on v1.35.4 (SSH as root):
+
+```bash
+cd ~/web_services
+export INSTALL_K3S_VERSION=v1.35.5+k3s1
+bash scripts/k3s-upgrade-node.sh
+```
+
+Order: workers **102, 103, 105, 104** first, **master 101** last.
+
+Verify:
+
+```bash
+kubectl get nodes -o custom-columns=NAME:.metadata.name,VERSION:.status.nodeInfo.kubeletVersion
+```
+
+---
+
+## 2. cert-manager restarts
+
+Restarts after a **node or k3s reboot** (e.g. `restart-k3s-master` job) are normal if pods are **Running** now and restart count is not climbing.
+
+If restarts keep increasing:
+
+```bash
+kubectl get pods -n cert-manager
+kubectl logs -n cert-manager deploy/cert-manager --tail=80
+kubectl logs -n cert-manager deploy/cert-manager-webhook --tail=80
+kubectl get certificate -A
+kubectl get challenge -A
+```
+
+**ClusterIssuer email** must be real in `k8s/cert-manager/cluster-issuer.yaml` (not `admin@example.com`), then:
+
+```bash
+kubectl apply -f k8s/cert-manager/cluster-issuer.yaml
+```
+
+**HTTP-01:** edge nginx must proxy `/.well-known/acme-challenge/` to ingress (see `k8s/README.md` TLS section).
+
+---
+
+## 3. WordPress and Argo CD
+
+Already healthy if:
+
+```bash
+kubectl get pods -n argocd
+kubectl get pods -n dev -l app.kubernetes.io/name=wordpress
+kubectl get pods -n default -l app.kubernetes.io/name=wordpress
+```
+
+`dev` and `default` both running WordPress is expected if you use dev + prod/default namespaces.
