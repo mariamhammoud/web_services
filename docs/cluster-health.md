@@ -7,6 +7,15 @@ Run on **k8s-master** (`kubectl` / `KUBECONFIG=/etc/rancher/k3s/k3s.yaml`).
 ```bash
 cd ~/web_services
 bash scripts/cluster-health-check.sh
+bash scripts/verify-workload-scheduling.sh
+```
+
+After rejoining a worker or re-labeling nodes, reconcile scheduling:
+
+```bash
+bash scripts/k3s-label-nodes.sh k8s-worker-mariadb k8s-worker-wordpress k8s-worker-monitoring
+kubectl label node k8s-worker-cicd role=cicd --overwrite
+bash scripts/reschedule-workloads.sh
 ```
 
 ---
