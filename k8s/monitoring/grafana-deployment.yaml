@@ -58,8 +58,14 @@ spec:
             - name: grafana-dashboards
               mountPath: /etc/grafana/provisioning/dashboards
               readOnly: true
-            - name: grafana-dashboard-files
-              mountPath: /etc/grafana/dashboards
+            - name: grafana-dashboard-production
+              mountPath: /etc/grafana/dashboards/production
+              readOnly: true
+            - name: grafana-dashboard-development
+              mountPath: /etc/grafana/dashboards/development
+              readOnly: true
+            - name: grafana-dashboard-infrastructure
+              mountPath: /etc/grafana/dashboards/infrastructure
               readOnly: true
             - name: data
               mountPath: /var/lib/grafana
@@ -89,9 +95,15 @@ spec:
         - name: grafana-dashboards
           configMap:
             name: grafana-dashboards
-        - name: grafana-dashboard-files
+        - name: grafana-dashboard-production
           configMap:
-            name: grafana-dashboard-files
+            name: grafana-dashboard-production
+        - name: grafana-dashboard-development
+          configMap:
+            name: grafana-dashboard-development
+        - name: grafana-dashboard-infrastructure
+          configMap:
+            name: grafana-dashboard-infrastructure
         - name: data
           persistentVolumeClaim:
             claimName: grafana-data

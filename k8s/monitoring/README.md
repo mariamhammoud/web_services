@@ -74,6 +74,12 @@ kubectl -n monitoring get svc
 
 Wait until pods are **Running** (Prometheus, Grafana, kube-state-metrics on `.30`; node-exporter on **every** node).
 
+**ConfigMap note:** Kubernetes rejects `/` in ConfigMap keys, so dashboards use three maps (`grafana-dashboard-production`, `-development`, `-infrastructure`) mounted as subdirs. After upgrading from the single `grafana-dashboard-files` map:
+
+```bash
+kubectl -n monitoring delete configmap grafana-dashboard-files --ignore-not-found
+```
+
 ## What gets scraped
 
 | Job | Source |

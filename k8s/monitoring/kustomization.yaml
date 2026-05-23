@@ -27,13 +27,18 @@ configMapGenerator:
   - name: grafana-dashboards
     files:
       - default.yml=config/grafana-dashboards.yaml
-  - name: grafana-dashboard-files
+  # ConfigMap keys cannot contain '/'; one map per folder, mounted as a subdir in the pod.
+  - name: grafana-dashboard-production
     files:
-      - production/wordpress-kubernetes.json=config/dashboards/production/wordpress-kubernetes.json
-      - production/wordpress-uptime.json=config/dashboards/production/wordpress-uptime.json
-      - development/wordpress-kubernetes.json=config/dashboards/development/wordpress-kubernetes.json
-      - development/wordpress-uptime.json=config/dashboards/development/wordpress-uptime.json
-      - infrastructure/terraform-runner.json=config/dashboards/infrastructure/terraform-runner.json
+      - wordpress-kubernetes.json=config/dashboards/production/wordpress-kubernetes.json
+      - wordpress-uptime.json=config/dashboards/production/wordpress-uptime.json
+  - name: grafana-dashboard-development
+    files:
+      - wordpress-kubernetes.json=config/dashboards/development/wordpress-kubernetes.json
+      - wordpress-uptime.json=config/dashboards/development/wordpress-uptime.json
+  - name: grafana-dashboard-infrastructure
+    files:
+      - terraform-runner.json=config/dashboards/infrastructure/terraform-runner.json
 
 generatorOptions:
   disableNameSuffixHash: true
