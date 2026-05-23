@@ -15,7 +15,8 @@ echo "==> Installing ${SRC} -> ${DST}"
 docker run --rm \
   -v "${ROOT}/infra/nginx:/src:ro" \
   -v /etc/nginx/sites-available:/dst \
-  alpine sh -c "cp /src/wordpress-edge.conf /dst/wordpress"
+  -v /etc/nginx/snippets:/snippets \
+  alpine sh -c "cp /src/wordpress-edge.conf /dst/wordpress && cp /src/argocd-edge.inc /snippets/argocd-edge.inc && cp /src/grafana-edge.inc /snippets/grafana-edge.inc"
 
 echo "==> Reloading host nginx"
 MASTER_PID="$(pgrep -o -f 'nginx: master process /usr/sbin/nginx -g daemon on' || true)"

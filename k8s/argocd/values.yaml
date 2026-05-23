@@ -22,14 +22,14 @@ redis:
     create: false
     name: argocd-redis-secret-init
 
-# Option B: Argo terminates TLS using secret argocd-server-tls (certbot / cert-manager).
-# Create the secret before or after first install: scripts/argocd-install-server-tls-secret.sh
-# Guide: k8s/argocd/edge/OPTION-B-TLS.md
+# TLS at edge nginx (infra/nginx/argocd-edge.inc); PEMs from scripts/argocd-issue-tls-acme.sh.
 configs:
   params:
-    server.insecure: "false"
+    server.insecure: "true"
+    # Argo UI needs unsafe-eval (webpack). Set in cmd-params-cm, not argocd-cm.
+    server.content.security.policy: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https: wss:; frame-ancestors 'self';"
   cm:
-    url: "https://argocd.wp.cloud-ip.cc:8443"
+    url: "https://argocd.wp.cloud-ip.cc"
 
 server:
   # Expose API/UI for LAN / CI (adjust or use Ingress instead).

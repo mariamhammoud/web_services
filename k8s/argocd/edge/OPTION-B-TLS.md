@@ -1,6 +1,6 @@
 # TLS inside Argo CD
 
-Argo terminates **HTTPS** using a **Let’s Encrypt** cert in the Kubernetes secret **`argocd-server-tls`**. Proxmox only **DNAT**s public **8443** → **`192.168.100.20:30443`**.
+Argo terminates **HTTPS** using a **Let’s Encrypt** cert in the Kubernetes secret **`argocd-server-tls`**. Port **8443** on cicd is served by **`k8s/argocd/edge/nginx-8443.yaml`** (same cert). Proxmox **DNAT**s public **8443** → **`192.168.100.20:8443`**.
 
 ## Prerequisites
 
@@ -58,7 +58,7 @@ helm upgrade argocd argo/argo-cd \
 Ensure **8443** goes to Argo’s **NodePort**, not nginx on cicd:
 
 ```text
-tcp dpt:8443 → 192.168.100.20:30443
+tcp dpt:8443 → 192.168.100.20:8443
 ```
 
 **Do not** DNAT **8443 → :8443** on cicd unless you run nginx there.

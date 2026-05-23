@@ -1,0 +1,16 @@
+# Optional: cert-manager Certificate for argocd-server-tls.
+# Requires API server -> cert-manager-webhook reachability from the control plane.
+# Default path: bash scripts/argocd-issue-tls-acme.sh on the WordPress VM.
+# HTTP-01: edge nginx vhost in infra/nginx/wordpress-edge.conf.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-server
+  namespace: argocd
+spec:
+  secretName: argocd-server-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - argocd.wp.cloud-ip.cc

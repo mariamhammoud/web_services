@@ -12,10 +12,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - grafana.example.com
+        - grafana.wp.cloud-ip.cc
       secretName: grafana-tls
   rules:
-    - host: grafana.example.com
+    - host: grafana.wp.cloud-ip.cc
       http:
         paths:
           - path: /

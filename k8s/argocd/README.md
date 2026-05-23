@@ -40,17 +40,19 @@ After a **full uninstall** (CRDs removed), keep **`crds.install: true`** in `val
 
 **Scheduling:** `k8s/argocd/values.yaml` sets **`global.nodeSelector.role: cicd`** so Argo CD runs on the **`k8s-worker-cicd`** node (after `kubectl label node k8s-worker-cicd role=cicd`). To run on **`k8s-worker-wordpress`** instead, set **`role: wordpress`** there and ensure that node is labeled. To allow any node, remove the **`role:`** line under `global.nodeSelector`.
 
-**Access (defaults in `values.yaml`):** NodePort **HTTP 30080**, **HTTPS 30443** on **`k8s-worker-cicd`** (e.g. **`https://192.168.100.20:30443`** on LAN). Public URL: **`https://argocd.wp.cloud-ip.cc:8443`** (Proxmox DNAT **8443 → 30443**).
+**Browser URL:** **`https://argocd.wp.cloud-ip.cc`** (port **443**, edge nginx on the WordPress VM with the Argo Let’s Encrypt cert → cicd **8443**). Do **not** open the bare IP or omit the hostname (cert is only valid for **`argocd.wp.cloud-ip.cc`**). Optional direct: **`https://argocd.wp.cloud-ip.cc:8443`** on LAN to cicd. Apply **`k8s/argocd/edge/nginx-8443.yaml`** and run **`scripts/argocd-issue-tls-acme.sh`** after edge nginx changes.
 
 ### Public HTTPS — Option B (TLS inside Argo, no nginx)
 
-**Default in `values.yaml`:** **`server.insecure: false`** + **`configs.cm.url: https://argocd.wp.cloud-ip.cc:8443`**. Install a Let’s Encrypt cert into secret **`argocd-server-tls`**:
+**Default in `values.yaml`:** **`server.insecure: false`** + **`configs.cm.url: https://argocd.wp.cloud-ip.cc:8443`**. Issue Let’s Encrypt into secret **`argocd-server-tls`**:
 
-1. **certbot** on **cicd** (DNS-01): `sudo certbot certonly --manual --preferred-challenges dns -d argocd.wp.cloud-ip.cc`
-2. **`bash scripts/argocd-install-server-tls-secret.sh argocd.wp.cloud-ip.cc`**
-3. **`helm upgrade argocd argo/argo-cd -n argocd -f k8s/argocd/values.yaml --wait`**
+1. Deploy edge nginx on the WordPress VM: **`bash scripts/wordpress-apply-edge-nginx.sh`** (includes HTTP-01 vhost for **`argocd.wp.cloud-ip.cc`**).
+2. Issue cert and load the secret: **`bash scripts/argocd-issue-tls-acme.sh`** (Let’s Encrypt via acme.sh → **`argocd-server-tls`**).
+3. **`helm upgrade argocd argo/argo-cd -n argocd -f k8s/argocd/values.yaml --wait`** (if not already installed; **`server.insecure: false`**).
 
-Full steps: **`k8s/argocd/edge/OPTION-B-TLS.md`**.
+Optional **cert-manager**: **`kubectl apply -f k8s/argocd/certificate.yaml`** (requires API server → cert-manager webhook reachability from the control plane).
+
+Manual **certbot** (DNS-01): **`scripts/argocd-install-server-tls-secret.sh`** — **`k8s/argocd/edge/OPTION-B-TLS.md`**.
 
 Alternatives: **nginx on cicd** (TLS termination in front of Argo) — **`CICD-NGINX-EDGE.md`**; **self-signed only** — set **`configs.params.server.insecure: "true"`** and remove reliance on **`argocd-server-tls`**.
 
@@ -103,7 +105,7 @@ Dev/prod Helm values already set `wordpress.existingSecret: wordpress-helm-crede
 
 ## 5. GitHub Actions
 
-Set **`ARGOCD_SERVER`** to a URL reachable from the runner (e.g. `https://192.168.100.12:30443` with NodePort, or your Ingress hostname). Use **`--grpc-web --insecure`** if TLS is self-signed or HTTP NodePort as configured.
+Set **`ARGOCD_SERVER`** to **`argocd.wp.cloud-ip.cc:30443`** (or **`:8443`** via public DNAT) so TLS matches the Let’s Encrypt cert. Use **`--grpc-web`** only; omit **`--insecure`** when the hostname matches the cert. LAN IP-only URLs (e.g. `192.168.100.20:30443`) still require **`--insecure`** unless you add a hosts entry for the FQDN.
 
 | Secret | Purpose |
 |--------|---------|

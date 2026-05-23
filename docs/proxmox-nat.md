@@ -10,8 +10,8 @@ Proxmox only **DNAT**s inbound traffic; each VM runs its own app (nginx, Argo, D
 |-------------|-------------|---------|
 | **80** | `192.168.100.12:80` | WordPress HTTP |
 | **443** | `192.168.100.12:443` | WordPress HTTPS |
-| **8443** | `192.168.100.20:30443` | Argo CD HTTPS (Option B, NodePort) — [OPTION-B-TLS.md](../k8s/argocd/edge/OPTION-B-TLS.md) |
-| **13000** | `192.168.100.30:3000` | Grafana (Docker on monitoring VM) |
+| **8443** | `192.168.100.12:8443` | Argo CD HTTPS (edge nginx on WordPress VM; same cert as :443) |
+| **13000** | `192.168.100.12:13000` (HTTPS) or `192.168.100.30:3000` (HTTP legacy) | Grafana — prefer **`https://grafana.wp.cloud-ip.cc`** on **443** |
 | ~~**19090**~~ | ~~`192.168.100.30:9090`~~ | **Not public by default** — Prometheus has no login; use LAN or Grafana |
 
 **Prometheus (no public port):** `http://192.168.100.30:9090` from the LAN, or query via Grafana. To expose **19090** on the internet anyway, see [Optional public Prometheus](#optional-public-prometheus-not-recommended).
@@ -94,10 +94,10 @@ iface vmbr0 inet static
         post-down iptables -t nat -D POSTROUTING -o vmbr1 -p tcp -d 192.168.100.12 --dport 443 -j MASQUERADE
 
         # --- Argo CD Option B (192.168.100.20:30443) ---
-        post-up   iptables -t nat -A PREROUTING -i vmbr0 -p tcp --dport 8443 -j DNAT --to-destination 192.168.100.20:30443
-        post-down iptables -t nat -D PREROUTING -i vmbr0 -p tcp --dport 8443 -j DNAT --to-destination 192.168.100.20:30443
-        post-up   iptables -t nat -A POSTROUTING -o vmbr1 -p tcp -d 192.168.100.20 --dport 30443 -j MASQUERADE
-        post-down iptables -t nat -D POSTROUTING -o vmbr1 -p tcp -d 192.168.100.20 --dport 30443 -j MASQUERADE
+        post-up   iptables -t nat -A PREROUTING -i vmbr0 -p tcp --dport 8443 -j DNAT --to-destination 192.168.100.12:8443
+        post-down iptables -t nat -D PREROUTING -i vmbr0 -p tcp --dport 8443 -j DNAT --to-destination 192.168.100.12:8443
+        post-up   iptables -t nat -A POSTROUTING -o vmbr1 -p tcp -d 192.168.100.12 --dport 8443 -j MASQUERADE
+        post-down iptables -t nat -D POSTROUTING -o vmbr1 -p tcp -d 192.168.100.12 --dport 8443 -j MASQUERADE
 
         # --- Grafana only on monitoring VM (192.168.100.30:3000) ---
         post-up   iptables -t nat -A PREROUTING -i vmbr0 -p tcp --dport 13000 -j DNAT --to-destination 192.168.100.30:3000
@@ -108,8 +108,8 @@ iface vmbr0 inet static
         # --- FORWARD (optional if policy ACCEPT) ---
         post-up   iptables -A FORWARD -p tcp -d 192.168.100.12 -m multiport --dports 80,443 -j ACCEPT
         post-down iptables -D FORWARD -p tcp -d 192.168.100.12 -m multiport --dports 80,443 -j ACCEPT
-        post-up   iptables -A FORWARD -p tcp -d 192.168.100.20 --dport 30443 -j ACCEPT
-        post-down iptables -D FORWARD -p tcp -d 192.168.100.20 --dport 30443 -j ACCEPT
+        post-up   iptables -A FORWARD -p tcp -d 192.168.100.12 --dport 8443 -j ACCEPT
+        post-down iptables -D FORWARD -p tcp -d 192.168.100.12 --dport 8443 -j ACCEPT
         post-up   iptables -A FORWARD -p tcp -d 192.168.100.30 --dport 3000 -j ACCEPT
         post-down iptables -D FORWARD -p tcp -d 192.168.100.30 --dport 3000 -j ACCEPT
 
@@ -187,7 +187,7 @@ iptables -L FORWARD -n --line-numbers
 |------|-----|
 | WordPress | `https://wp.cloud-ip.cc` |
 | Argo | `https://argocd.wp.cloud-ip.cc:8443` |
-| Grafana | `http://51.158.200.91:13000` |
+| Grafana | `https://grafana.wp.cloud-ip.cc` (or `:13000` if DNAT to WordPress edge TLS) |
 | Prometheus (LAN) | `http://192.168.100.30:9090` |
 | Prometheus (public) | Should **fail** after hardening |
 

@@ -4,5 +4,5 @@ metadata:
   name: grafana-env
   namespace: monitoring
 data:
-  # Used when exposing Grafana via Ingress (GF_SERVER_ROOT_URL).
-  root-url: http://localhost:3000
+  # Public URL (edge nginx TLS on WordPress VM → 192.168.100.30:3000).
+  root-url: https://grafana.wp.cloud-ip.cc/

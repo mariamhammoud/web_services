@@ -85,8 +85,23 @@ kubectl -n monitoring rollout restart deployment/prometheus
 
 | Where | URL |
 |-------|-----|
-| LAN | `http://192.168.100.30:3000` (Grafana), `http://192.168.100.30:9090` (Prometheus) |
-| Public (Proxmox) | `http://51.158.200.91:13000` (Grafana only; Prometheus not on **19090**) |
+| Browser (HTTPS) | **`https://grafana.wp.cloud-ip.cc`** (edge nginx on WordPress VM, Let’s Encrypt) |
+| LAN direct | `http://192.168.100.30:3000` (Grafana), `http://192.168.100.30:9090` (Prometheus) |
+| Public legacy port | `https://grafana.wp.cloud-ip.cc:13000` only if Proxmox DNAT **13000 → 192.168.100.12:13000** (see `docs/proxmox-nat.md`) |
+
+### TLS (first time or renewal)
+
+On the **WordPress VM** (`192.168.100.12`), after DNS points `grafana.wp.cloud-ip.cc` at your public IP:
+
+```bash
+cd ~/web_services
+bash scripts/wordpress-apply-edge-nginx.sh
+bash scripts/grafana-issue-tls-acme.sh
+kubectl apply -f k8s/monitoring/grafana-env-configmap.yaml
+kubectl -n monitoring rollout restart deployment/grafana
+```
+
+DNS **A record:** `grafana.wp.cloud-ip.cc` → public IP (`51.158.200.91`).
 
 **Port-forward** (optional):
 
