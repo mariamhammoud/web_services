@@ -33,13 +33,40 @@ fi
 
 echo "Detected role: ${k3s_role}"
 
+load_agent_join_env() {
+  local env_file=/etc/systemd/system/k3s-agent.service.env
+  if [[ -f "$env_file" ]]; then
+    # shellcheck disable=SC1090
+    set -a
+    source "$env_file"
+    set +a
+  fi
+  if [[ -z "${K3S_URL:-}" && -f /etc/rancher/k3s/config.yaml ]]; then
+    K3S_URL="$(awk '/^server:/ {print $2; exit}' /etc/rancher/k3s/config.yaml)"
+    K3S_TOKEN="$(awk '/^token:/ {sub(/^token:[[:space:]]*/, ""); gsub(/"/, ""); print; exit}' /etc/rancher/k3s/config.yaml)"
+  fi
+}
+
 if [[ "$k3s_role" == "server" ]]; then
   curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${TARGET_VERSION}" sh -s - server
   systemctl enable --now k3s
   systemctl restart k3s
   echo "Server upgraded. Verify: kubectl get nodes (from master)"
 else
-  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${TARGET_VERSION}" sh -s - agent
+  load_agent_join_env
+  if [[ -z "${K3S_URL:-}" || -z "${K3S_TOKEN:-}" ]]; then
+    echo "Agent join config missing (K3S_URL / K3S_TOKEN)." >&2
+    echo "On k8s-master: sudo bash scripts/k3s-print-join-token.sh" >&2
+    echo "On this worker:" >&2
+    echo "  sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<token>' INSTALL_K3S_VERSION=${TARGET_VERSION} bash scripts/k3s-install-agent.sh" >&2
+    exit 1
+  fi
+  echo "Upgrading agent (join URL ${K3S_URL})"
+  curl -sfL https://get.k3s.io | \
+    INSTALL_K3S_VERSION="${TARGET_VERSION}" \
+    K3S_URL="${K3S_URL}" \
+    K3S_TOKEN="${K3S_TOKEN}" \
+    sh -s - agent
   systemctl enable --now k3s-agent
   systemctl restart k3s-agent
   echo "Agent upgraded on $(hostname)"

@@ -35,6 +35,34 @@ Verify:
 kubectl get nodes -o custom-columns=NAME:.metadata.name,VERSION:.status.nodeInfo.kubeletVersion
 ```
 
+### k3s-agent: `Error: --server is required`
+
+The agent lost its join URL/token (often after `curl ... sh -s - agent` **without** `K3S_URL` and `K3S_TOKEN`).
+
+**On k8s-master** (root):
+
+```bash
+sudo bash scripts/k3s-print-join-token.sh
+```
+
+**On the worker** (replace `<TOKEN>` with the one line from above):
+
+```bash
+sudo systemctl stop k3s-agent
+sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<TOKEN>' \
+  INSTALL_K3S_VERSION=v1.35.5+k3s1 \
+  bash scripts/k3s-install-agent.sh
+```
+
+Keep `node-name` if you use a custom name:
+
+```bash
+echo 'node-name: k8s-worker-wordpress' | sudo tee /etc/rancher/k3s/config.yaml
+# then run k3s-install-agent.sh as above (config merges with install)
+```
+
+Verify from master: `kubectl get node k8s-worker-wordpress`
+
 ### k3s-agent crash loop (`activating`, exit-code 1)
 
 If `systemctl status k3s-agent` shows **auto-restart** and old containerd tasks in the cgroup, stop the service and clear stale processes before upgrading again.

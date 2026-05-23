@@ -29,6 +29,11 @@ if systemctl is-active --quiet k3s-agent 2>/dev/null; then
 fi
 
 echo "Installing k3s agent joining ${K3S_URL}..."
-curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="${INSTALL_K3S_EXEC:-}" K3S_URL="${K3S_URL}" K3S_TOKEN="${K3S_TOKEN}" sh -s - agent
+curl -sfL https://get.k3s.io | \
+  INSTALL_K3S_VERSION="${INSTALL_K3S_VERSION:-}" \
+  INSTALL_K3S_EXEC="${INSTALL_K3S_EXEC:-}" \
+  K3S_URL="${K3S_URL}" \
+  K3S_TOKEN="${K3S_TOKEN}" \
+  sh -s - agent
 
 echo "k3s agent installed and joined."
