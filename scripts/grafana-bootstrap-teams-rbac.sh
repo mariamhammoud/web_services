@@ -26,10 +26,7 @@ GRAFANA_PASSWORD="${GRAFANA_PASSWORD:-}"
 TEAM_PRODUCTION="${TEAM_PRODUCTION:-production-operators}"
 TEAM_DEVELOPMENT="${TEAM_DEVELOPMENT:-development-operators}"
 
-# Grafana folder permission: 1=View, 2=Edit, 4=Admin
-PERM_VIEW=1
-
-log() { printf '%s\n' "$*"; }
+log() { printf '%s\n' "$*" >&2; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 load_admin_password() {
@@ -46,9 +43,23 @@ load_admin_password() {
 }
 
 grafana_curl() {
-  curl -fsS -u "${GRAFANA_USER}:${GRAFANA_PASSWORD}" \
-    -H 'Content-Type: application/json' \
-    "$@"
+  local out http_code allow_fail="${GRAFANA_CURL_ALLOW_FAIL:-0}"
+  out="$(mktemp)"
+  http_code="$(
+    curl -sS -u "${GRAFANA_USER}:${GRAFANA_PASSWORD}" \
+      -H 'Content-Type: application/json' \
+      -o "${out}" -w '%{http_code}' \
+      "$@"
+  )"
+  if [[ "${http_code}" -lt 200 || "${http_code}" -ge 300 ]]; then
+    if [[ "${allow_fail}" == "1" ]]; then
+      rm -f "${out}"
+      return 1
+    fi
+    die "Grafana API HTTP ${http_code}: $(tr -d '\n' <"${out}" | head -c 500)"
+  fi
+  cat "${out}"
+  rm -f "${out}"
 }
 
 wait_for_grafana() {
@@ -70,16 +81,21 @@ json_get() {
 ensure_team() {
   local name="$1"
   local id
-  id="$(grafana_curl "${GRAFANA_URL}/api/teams/search?name=${name}" | json_get "d['teams'][0]['id'] if d.get('teams') else ''")" || true
+  id="$(
+    grafana_curl "${GRAFANA_URL}/api/teams/search?query=${name}" \
+      | json_get "next((t['id'] for t in d.get('teams', []) if t.get('name') == '${name}'), '')"
+  )" || id=""
   if [[ -n "${id}" && "${id}" != "None" ]]; then
     log "Team exists: ${name} (id=${id})"
-    echo "${id}"
+    printf '%s' "${id}"
     return 0
   fi
   id="$(grafana_curl -X POST "${GRAFANA_URL}/api/teams" \
-    -d "{\"name\":\"${name}\",\"email\":\"${name}@local\"}" | json_get "d['teamId']")"
+    -d "{\"name\":\"${name}\",\"email\":\"${name}@wp.cloud-ip.cc\"}" \
+    | json_get "d.get('teamId') or d.get('id','')")"
+  [[ -n "${id}" && "${id}" != "None" ]] || die "Could not create team ${name}"
   log "Created team: ${name} (id=${id})"
-  echo "${id}"
+  printf '%s' "${id}"
 }
 
 folder_uid() {
@@ -97,22 +113,28 @@ for f in json.load(sys.stdin):
 set_folder_team_view() {
   local folder_title="$1"
   shift
-  local uid team_ids=("$@") items=() tid
+  local uid team_ids=("$@") tid
   uid="$(folder_uid "${folder_title}")"
   [[ -n "${uid}" ]] || die "Folder not found: ${folder_title} (apply k8s/monitoring and wait for provisioning)"
   for tid in "${team_ids[@]}"; do
-    items+=("{\"teamId\":${tid},\"permission\":${PERM_VIEW}}")
+    [[ "${tid}" =~ ^[0-9]+$ ]] || die "Invalid team id '${tid}' for folder ${folder_title}"
+    # Grafana 11: resource permissions API (replaces legacy folder permissions in many setups)
+    if GRAFANA_CURL_ALLOW_FAIL=1 grafana_curl -X POST \
+      "${GRAFANA_URL}/api/access-control/folders/${uid}/teams/${tid}" \
+      -d '{"permission":"View"}' >/dev/null; then
+      :
+    else
+      grafana_curl -X POST "${GRAFANA_URL}/api/folders/${uid}/permissions" \
+        -d "{\"items\":[{\"teamId\":${tid},\"permission\":1}]}" >/dev/null
+    fi
   done
-  local body
-  body="{\"items\":[$(IFS=,; echo "${items[*]}")]}"
-  grafana_curl -X POST "${GRAFANA_URL}/api/folders/${uid}/permissions" -d "${body}" >/dev/null
   log "Folder ACL: ${folder_title} → team View (${team_ids[*]})"
 }
 
 ensure_viewer_user() {
   local login="$1" password="$2"
   local uid
-  uid="$(grafana_curl "${GRAFANA_URL}/api/users/lookup?loginOrEmail=${login}" 2>/dev/null | json_get "d.get('id','')")" || uid=""
+  uid="$(GRAFANA_CURL_ALLOW_FAIL=1 grafana_curl "${GRAFANA_URL}/api/users/lookup?loginOrEmail=${login}" | json_get "d.get('id','')")" || uid=""
   if [[ -z "${uid}" || "${uid}" == "None" ]]; then
     grafana_curl -X POST "${GRAFANA_URL}/api/admin/users" \
       -d "{\"name\":\"${login}\",\"email\":\"${login}@local\",\"login\":\"${login}\",\"password\":\"${password}\",\"OrgId\":1}" >/dev/null
@@ -122,24 +144,24 @@ ensure_viewer_user() {
     log "Grafana user exists: ${login}"
   fi
   # Org role Viewer (1). Editors bypass folder ACLs in OSS.
-  grafana_curl -X PATCH "${GRAFANA_URL}/api/org/users/${uid}" \
-    -d '{"role":"Viewer"}' >/dev/null 2>&1 || \
-  grafana_curl -X PUT "${GRAFANA_URL}/api/org/users/${uid}" \
-    -d "{\"role\":\"Viewer\"}" >/dev/null 2>&1 || true
+  GRAFANA_CURL_ALLOW_FAIL=1 grafana_curl -X PATCH "${GRAFANA_URL}/api/org/users/${uid}" \
+    -d '{"role":"Viewer"}' >/dev/null || \
+  GRAFANA_CURL_ALLOW_FAIL=1 grafana_curl -X PUT "${GRAFANA_URL}/api/org/users/${uid}" \
+    -d '{"role":"Viewer"}' >/dev/null || true
   echo "${uid}"
 }
 
 add_user_to_team() {
   local team_id="$1" user_id="$2"
-  grafana_curl -X POST "${GRAFANA_URL}/api/teams/${team_id}/members" \
-    -d "{\"userId\":${user_id}}" >/dev/null 2>&1 || true
+  GRAFANA_CURL_ALLOW_FAIL=1 grafana_curl -X POST "${GRAFANA_URL}/api/teams/${team_id}/members" \
+    -d "{\"userId\":${user_id}}" >/dev/null || true
 }
 
 main() {
   load_admin_password
   wait_for_grafana
 
-  local prod_team dev_team infra_team
+  local prod_team dev_team
   prod_team="$(ensure_team "${TEAM_PRODUCTION}")"
   dev_team="$(ensure_team "${TEAM_DEVELOPMENT}")"
 
