@@ -23,11 +23,14 @@ Creates:
 - `terraform/terraform.tfstate.backup` (latest copy)
 - `terraform/state-backups/terraform.tfstate.<timestamp>` (history)
 
-Optional cron on 110 (daily):
+Optional cron on 110 (daily at 03:00 local time):
 
 ```bash
-0 3 * * * cd /home/vm/web_services && bash scripts/terraform-state-backup.sh
+bash scripts/terraform-state-backup-install-cron.sh
+crontab -l
 ```
+
+Logs: `terraform/state-backups/cron.log`. Re-run the install script to change schedule (`CRON_SCHEDULE='0 4 * * *' bash ...`).
 
 ---
 
