@@ -67,7 +67,24 @@ kubectl -n monitoring rollout restart deployment/grafana
 bash scripts/monitoring-check-targets.sh
 ```
 
-Grafana: open **Dashboards → Terraform runner** (provisioned) or **http://192.168.100.30:3000** (DNAT `13000` if configured).
+Grafana: **Dashboards → browse → “Terraform runner”** (not the imported Node Exporter dashboard — that only lists k3s nodes).
+
+Verify metrics exist:
+
+```bash
+# On master — expect instance="terraform-runner"
+kubectl -n monitoring exec deploy/prometheus -- \
+  wget -qO- 'http://127.0.0.1:9090/api/v1/query?query=up{job="node-exporter-external"}' | head -c 400
+echo
+```
+
+If the dashboard is missing after `kubectl apply -k k8s/monitoring`, restart Grafana and hard-refresh the browser:
+
+```bash
+kubectl -n monitoring rollout restart deployment/grafana
+```
+
+**Datasource UID:** provisioned Prometheus uses `uid: prometheus`. In Grafana → Connections → Data sources → Prometheus, set **UID** to `prometheus` if panels show “no data” but targets are UP.
 
 ## Grafana dashboards to import
 
