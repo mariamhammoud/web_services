@@ -23,7 +23,7 @@ if systemctl is-active --quiet k3s 2>/dev/null; then
   exit 1
 fi
 
-if systemctl is-active --quiet k3s-agent 2>/dev/null; then
+if systemctl is-active --quiet k3s-agent 2>/dev/null && [[ -z "${INSTALL_K3S_VERSION:-}" ]]; then
   echo "k3s-agent is already active; nothing to do."
   exit 0
 fi
@@ -36,4 +36,7 @@ curl -sfL https://get.k3s.io | \
   K3S_TOKEN="${K3S_TOKEN}" \
   sh -s - agent
 
+systemctl enable k3s-agent
+systemctl restart k3s-agent
 echo "k3s agent installed and joined."
+k3s --version 2>/dev/null || true
