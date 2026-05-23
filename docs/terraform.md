@@ -61,7 +61,7 @@ Use `proxmox_node_name` from tfvars and the VM ID: `sd-178529/101` format.
 
 **Do not run `terraform apply` while plan shows resources to create** — that would try to provision duplicate VMs. Fix imports until plan shows no creates.
 
-After import, `terraform plan` should show **no changes** or only minor drift. `lifecycle.ignore_changes` in `vms.tf` avoids fighting guest disks/netplan on brownfield clusters.
+After import, `terraform plan` should show **0 to add**. **`apply` is safe only when plan has no CPU/RAM/name downgrades** — `locals.tf` matches as-built specs (4 cores / 16G on mariadb, etc.). Cosmetic drift (tags, `scsi_hardware`) is ignored via `lifecycle` in `vms.tf`.
 
 ## Quick start (new VM from template)
 

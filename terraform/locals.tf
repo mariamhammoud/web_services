@@ -12,10 +12,10 @@ locals {
     }
     k8s-worker-mariadb = {
       vm_id     = 102
-      name      = "k8s-worker1"
+      name      = "k8s-worker-mariadb" # Proxmox as-built (docs/setup.md also lists k8s-worker1)
       ipv4      = "192.168.100.11"
-      cores     = 2
-      memory_mb = 4096
+      cores     = 4
+      memory_mb = 16384
       disk_gb   = 40
       tags      = ["k3s", "mariadb"]
     }
@@ -23,17 +23,17 @@ locals {
       vm_id     = 103
       name      = "k8s-worker-cicd"
       ipv4      = "192.168.100.20"
-      cores     = 2
-      memory_mb = 4096
+      cores     = 4
+      memory_mb = 8192
       disk_gb   = 40
       tags      = ["k3s", "cicd", "argocd"]
     }
     k8s-worker-monitoring = {
       vm_id     = 104
-      name      = "k8s-worker-monitoring"
+      name      = "monitoring" # Proxmox display name as-built
       ipv4      = "192.168.100.30"
-      cores     = 2
-      memory_mb = 4096
+      cores     = 4
+      memory_mb = 4092
       disk_gb   = 48
       tags      = ["k3s", "monitoring", "docker"]
     }

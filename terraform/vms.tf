@@ -42,12 +42,18 @@ resource "proxmox_virtual_environment_vm" "cluster" {
   }
 
   lifecycle {
-    # Brownfield: disks, clone metadata, and guest cloud-init/netplan often differ after import.
+    # Brownfield: do not rewrite disks/clones; ignore cosmetic Proxmox defaults after import.
     ignore_changes = [
       clone,
       disk,
       initialization,
       network_device,
+      keyboard_layout,
+      scsi_hardware,
+      serial_device,
+      on_boot,
+      tags,
+      agent,
     ]
   }
 }
