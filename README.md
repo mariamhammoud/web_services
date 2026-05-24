@@ -62,10 +62,11 @@ bash scripts/ci-lint.sh
 | Command | What it runs |
 |---------|----------------|
 | `bash scripts/ci-test.sh` | Lint + Helm validation + **unit tests** (CI default) |
-| `bash scripts/ci-integration-test.sh` | Full integration suite: HTTP/TLS, RSS, cluster pods, REST API (post-deploy) |
+| `bash scripts/ci-integration-test.sh` | Post-deploy suite: integration + E2E (HTTP/TLS, RSS, cluster, REST API, admin publish) |
 | `bash scripts/ci-api-test.sh` | Alias for `ci-integration-test.sh` |
 | `pytest` | Unit tests only (`pytest.ini` selects `-m unit`) |
-| `pytest -m integration` | All live deployment tests (site + cluster + REST API) |
+| `pytest -m integration` | Live deployment tests (site + cluster + REST API) |
+| `pytest -m e2e` | Admin login, publish post, logout (needs `WORDPRESS_ADMIN_PASSWORD`) |
 | `pytest -m api` | WordPress REST API checks only |
 | `bash tests/run_smoke_tests.sh` | Bash smoke tests against a running site (HTTP + REST API) |
 

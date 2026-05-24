@@ -70,7 +70,7 @@ flowchart TB
 
 1. **CI:** test, scan (Trivy), build, push images to the registry.
 2. **deploy-dev:** Actions sets image tags and Argo syncs the `wordpress-dev` application.
-3. **integration-test-dev:** HTTP/TLS, cluster pod health, and WordPress REST API checks against the live dev site.
+3. **integration-test-dev:** HTTP/TLS, cluster pod health, REST API, and admin publishing E2E checks against the live dev site.
 4. **Stop** — no production deploy job runs on `dev`.
 
 ### Merge / push to `main`

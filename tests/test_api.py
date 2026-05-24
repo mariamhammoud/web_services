@@ -38,11 +38,11 @@ def test_rest_api_posts_list_returns_published_content():
         skip_or_fail(str(exc))
 
     assert isinstance(posts, list)
-    assert posts, "Expected at least one published post (Hello world sample)"
-    first = posts[0]
-    assert first.get("status") == "publish"
-    assert first.get("slug") == "hello-world"
-    assert "Hello world" in first.get("title", {}).get("rendered", "")
+    assert posts, "Expected at least one published post"
+    hello = next((post for post in posts if post.get("slug") == "hello-world"), None)
+    assert hello is not None, f"Expected hello-world sample post in { [p.get('slug') for p in posts[:5]] }"
+    assert hello.get("status") == "publish"
+    assert "Hello world" in hello.get("title", {}).get("rendered", "")
 
 
 def test_rest_api_post_types_include_post_and_page():
