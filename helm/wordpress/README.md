@@ -12,6 +12,8 @@ Architecture (assignment context, Vault/SSM alternatives, full flow): **[docs/se
 
 ## GitHub Actions secrets (deploy workflows)
 
+CI/CD pipeline diagrams and `dev` / `main` branch flow: **[docs/cicd-pipeline.md](../../docs/cicd-pipeline.md)**.
+
 Deploy workflows **do not run `helm upgrade`**. **Argo CD** reconciles the Helm chart from Git; Actions **refresh cluster secrets** and **trigger** `argocd app sync`.
 
 Repository **Secrets** (Settings → Secrets and variables → Actions):

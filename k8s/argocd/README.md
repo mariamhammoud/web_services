@@ -105,6 +105,8 @@ Dev/prod Helm values already set `wordpress.existingSecret: wordpress-helm-crede
 
 ## 5. GitHub Actions
 
+Pipeline diagrams and branch flow (`dev` vs `main`): [docs/cicd-pipeline.md](../../docs/cicd-pipeline.md).
+
 Set **`ARGOCD_SERVER`** to **`argocd.wp.cloud-ip.cc:30443`** (or **`:8443`** via public DNAT) so TLS matches the Let’s Encrypt cert. Use **`--grpc-web`** only; omit **`--insecure`** when the hostname matches the cert. LAN IP-only URLs (e.g. `192.168.100.20:30443`) still require **`--insecure`** unless you add a hosts entry for the FQDN.
 
 | Secret | Purpose |

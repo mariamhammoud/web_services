@@ -32,7 +32,7 @@ GitHub (repository secrets)
 ```
 
 1. **Source of truth (CI/CD):** Passwords and tokens live in **GitHub → Settings → Secrets and variables → Actions** (for example `WORDPRESS_DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `KUBE_CONFIG`, `REGISTRY_*`, `ARGOCD_*`). They are **not** stored in the Git repository.
-2. **Delivery:** Workflows in `.github/workflows/` decode `KUBE_CONFIG`, apply registry and application Secrets, then trigger Argo CD sync. See [github-self-hosted-runner.md](github-self-hosted-runner.md).
+2. **Delivery:** Workflows in `.github/workflows/` decode `KUBE_CONFIG`, apply registry and application Secrets, then trigger Argo CD sync. See [cicd-pipeline.md](cicd-pipeline.md) and [github-self-hosted-runner.md](github-self-hosted-runner.md).
 3. **Cluster objects:** `scripts/generate-helm-secrets-yaml.py` renders `Secret` YAML (modes `k8s-secret`, `mariadb-k8s-secret`) for `kubectl apply`. Examples without real values: `k8s/examples/wordpress-helm-credentials.secret.example.yaml`.
 4. **GitOps:** Chart values set `wordpress.existingSecret` and `mariadb.existingSecret` so Argo CD reconciles Deployments/StatefulSets **without** putting passwords in Helm values in Git. The chart skips rendering `templates/secret.yaml` when `existingSecret` is set.
 5. **Runtime:** WordPress and MariaDB consume cluster Secrets via `secretRef` / env in the chart templates.

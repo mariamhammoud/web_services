@@ -2,6 +2,8 @@
 
 Deploy jobs in CI need `kubectl` and `argocd` against the private LAN (`192.168.100.x`). GitHub-hosted runners cannot reach those IPs. The runner on **k8s-worker-cicd** runs only **deploy** workflows; test/build stay on `ubuntu-latest`.
 
+Full pipeline overview (diagrams): [cicd-pipeline.md](cicd-pipeline.md).
+
 ## Install location
 
 ```text
