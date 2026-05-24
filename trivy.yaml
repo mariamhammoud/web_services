@@ -1,0 +1,11 @@
+# Shared Trivy settings for CI (image, config, SBOM scans).
+# Per-scan options (scan-type, image-ref, format, output) stay in GitHub Actions.
+
+severity:
+  - CRITICAL
+  - HIGH
+
+vulnerability:
+  ignore-unfixed: true
+
+ignorefile: .trivyignore.yaml

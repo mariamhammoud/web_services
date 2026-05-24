@@ -1,0 +1,23 @@
+# Trivy ignore rules for CI image and IaC scans.
+vulnerabilities:
+  # Upstream gosu helper in mariadb:11.4 base image (Go stdlib); not fixable in db/Dockerfile.
+  - id: CVE-2025-61726
+  - id: CVE-2025-61729
+  - id: CVE-2025-68121
+  - id: CVE-2026-25679
+  - id: CVE-2026-32280
+  - id: CVE-2026-32281
+  - id: CVE-2026-32283
+  - id: CVE-2026-33811
+  - id: CVE-2026-33814
+  - id: CVE-2026-39820
+  - id: CVE-2026-39836
+  - id: CVE-2026-42499
+
+misconfigurations:
+  - id: AVD-DS-0002
+    paths:
+      - Dockerfile
+    statement: >
+      Runtime user is provided by upstream base images and entrypoints
+      (wordpress:php8.2-fpm, mariadb:11.4). Non-root hardening is tracked separately.
