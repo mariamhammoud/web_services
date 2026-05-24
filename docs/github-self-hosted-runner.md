@@ -35,6 +35,7 @@ GitHub: **Settings → Actions → Runners** — runner **Idle**.
 
 ## Self-hosted notes
 
+- Deploy workflows use Node.js 24–based actions (e.g. `actions/checkout@v6`). Keep the runner at **v2.327.1** or newer (`cd ~/actions-runner && ./run.sh` or reinstall from GitHub **Settings → Actions → Runners**).
 - Deploy jobs install `argocd` to `~/.local/bin` (no `sudo`; the runner service runs as `vm`).
 - Ensure `python3` is installed: `sudo apt install -y python3` (one-time on the VM).
 
