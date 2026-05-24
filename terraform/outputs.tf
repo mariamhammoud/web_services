@@ -24,6 +24,30 @@ output "network_plan_doc" {
   value       = "docs/setup.md#vm-networking-plan"
 }
 
+output "vpc" {
+  description = "Logical VPC (Proxmox LAN bridge + CIDR)."
+  value       = local.vpc
+}
+
+output "subnets" {
+  description = "Subnet roles for control plane and workers."
+  value       = local.subnets
+}
+
+output "kubernetes_platform" {
+  description = "Helm-managed ingress (LB) and optional in-cluster MariaDB when manage_kubernetes_platform = true."
+  value = var.manage_kubernetes_platform ? {
+    ingress_release = module.kubernetes_platform[0].ingress_nginx_release
+    ingress_class   = module.kubernetes_platform[0].ingress_class
+    mariadb_service = module.kubernetes_platform[0].mariadb_service
+  } : null
+}
+
+output "rubric_compliance_doc" {
+  description = "Maps assignment IaC bullets to .tf files in this root module."
+  value       = "docs/terraform-rubric-compliance.md"
+}
+
 output "optional_lxc_ids" {
   description = "LXC CT IDs when optional_lxc_containers are enabled."
   value = {

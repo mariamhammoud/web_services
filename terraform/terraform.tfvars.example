@@ -25,6 +25,19 @@ cluster_vms = {
   # }
 }
 
+# --- Rubric: Kubernetes platform (LB + optional in-cluster DB) in the same root module ---
+# Requires kubeconfig with cluster-admin. Leave false on brownfield until you intentionally manage Helm here.
+# manage_kubernetes_platform = true
+# kubeconfig_path              = "/home/vm/.kube/config"
+# deploy_in_cluster_mariadb    = false
+# mariadb_auth_root_password   = "CHANGE_ME"
+# mariadb_auth_password        = "CHANGE_ME"
+
+# Optional: Proxmox network/security in Terraform (import existing resources first).
+# manage_linux_bridge    = false
+# manage_firewall_rules  = false
+# manage_k3s_bootstrap   = false   # never on a live cluster
+
 # Optional dedicated Terraform runner (LXC). Disabled until you create a template and set enabled.
 # lxc_template_file_id = "local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst"
 # optional_lxc_containers = {

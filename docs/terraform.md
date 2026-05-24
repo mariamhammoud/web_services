@@ -6,11 +6,17 @@ Terraform in this repo manages the **Proxmox layer** (VMs and optional LXC conta
 
 | Path | Purpose |
 |------|---------|
-| `terraform/` | Root module: k8s cluster VMs on `vmbr1` |
+| `terraform/` | **Single root module** (assignment IaC): VMs, network, firewall, k3s, Helm LB/DB |
 | `terraform/locals.tf` | Default VM map (IDs/IPs aligned with [setup.md](setup.md) and [k8s/README.md](../k8s/README.md)) |
 | `terraform/vms.tf` | `proxmox_virtual_environment_vm` clones from your template |
+| `terraform/network.tf` | VPC/subnet locals (`192.168.100.0/24`, `vmbr1`) |
+| `terraform/security_groups.tf` | Proxmox firewall rules (optional) |
+| `terraform/k3s_cluster.tf` | Optional k3s server bootstrap |
+| `terraform/kubernetes_platform.tf` | Helm: ingress-nginx (LB), optional MariaDB |
 | `terraform/lxc.tf` | Optional LXC (e.g. terraform-runner), off by default |
 | `terraform/terraform.tfvars.example` | Copy to `terraform.tfvars` (gitignored) |
+
+**Rubric checklist:** [terraform-rubric-compliance.md](terraform-rubric-compliance.md)
 
 ## Step 0 — Create the Terraform runner VM
 
