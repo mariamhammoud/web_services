@@ -23,6 +23,7 @@ concurrency:
 
 env:
   ARGOCD_VERSION: v2.13.2
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # Not named DOCKER_CONTEXT — that env var is reserved by the Docker CLI for named contexts.
   WORDPRESS_BUILD_CONTEXT: app/docker
   MARIADB_BUILD_CONTEXT: db
@@ -111,6 +112,7 @@ jobs:
           limit-severities-for-sarif: true
           exit-code: "0"
 
+      # SARIF artifacts only (no upload-sarif — private repos lack Code Security).
       - name: Store IaC SARIF reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -120,7 +122,6 @@ jobs:
             trivy-iac-helm.sarif
             trivy-iac-k8s.sarif
           retention-days: 30
-      # SARIF artifacts only — Code scanning upload needs GitHub Code Security on private repos.
 
   build-scan-push:
     name: Build image, scan, and push to registry
@@ -352,37 +353,64 @@ jobs:
           ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
           ARGOCD_SERVER="${ARGOCD_SERVER%/}"
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
+          test -n "${MARIADB_IMAGE_REPOSITORY}" || { echo "Missing MARIADB_IMAGE_REPOSITORY output" >&2; exit 1; }
+          echo "Deploy images: wordpress=${IMAGE_REPOSITORY}:${IMAGE_TAG} mariadb=${MARIADB_IMAGE_REPOSITORY}:${IMAGE_TAG}"
           argocd_cli() {
             if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
               argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
             else
-              argocd "$@"
+              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure "$@"
             fi
+          }
+          argocd_fail() {
+            echo "::error::$1"
+            argocd_cli app get wordpress-dev || true
+            kubectl get pods -n dev -o wide || true
+            kubectl get events -n dev --sort-by=.lastTimestamp | tail -30 || true
+            exit 1
           }
           if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
-            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
+            if ! argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure; then
+              argocd_fail "argocd login failed (check ARGOCD_SERVER from self-hosted runner: ${ARGOCD_SERVER})"
+            fi
           fi
-          # app set triggers compare/sync (apps use automated syncPolicy); wait instead of racing app sync.
-          test -n "${MARIADB_IMAGE_REPOSITORY}"
-          argocd_cli app set wordpress-dev \
+          if ! argocd_cli app get wordpress-dev >/dev/null 2>&1; then
+            argocd_fail "Application wordpress-dev not found — apply k8s/argocd/applications/wordpress-dev.yaml on the cluster"
+          fi
+          if ! argocd_cli app set wordpress-dev \
             -p image.repository="${IMAGE_REPOSITORY}" \
             -p image.tag="${IMAGE_TAG}" \
             -p mariadb.image.repository="${MARIADB_IMAGE_REPOSITORY}" \
-            -p mariadb.image.tag="${IMAGE_TAG}"
+            -p mariadb.image.tag="${IMAGE_TAG}"; then
+            argocd_fail "argocd app set failed (invalid helm parameters or RBAC)"
+          fi
+          sync_ok=false
           for _ in 1 2 3 4 5 6; do
-            if argocd_cli app wait wordpress-dev --operation --timeout 300; then
+            if argocd_cli app sync wordpress-dev --async; then
+              sync_ok=true
               break
             fi
             argocd_cli app terminate-op wordpress-dev 2>/dev/null || true
             sleep 10
           done
+          if [ "${sync_ok}" != true ]; then
+            argocd_fail "argocd app sync could not start after 6 attempts"
+          fi
+          op_ok=false
+          for _ in 1 2 3 4 5 6; do
+            if argocd_cli app wait wordpress-dev --operation --timeout 300; then
+              op_ok=true
+              break
+            fi
+            argocd_cli app terminate-op wordpress-dev 2>/dev/null || true
+            sleep 10
+          done
+          if [ "${op_ok}" != true ]; then
+            argocd_fail "argocd sync operation did not complete within retries"
+          fi
           if ! argocd_cli app wait wordpress-dev --sync --health --timeout 600; then
-            echo "::error::wordpress-dev did not reach Synced + Healthy"
-            argocd_cli app get wordpress-dev || true
-            kubectl get pods -n dev -o wide || true
-            kubectl get events -n dev --sort-by=.lastTimestamp | tail -30 || true
-            exit 1
+            argocd_fail "wordpress-dev did not reach Synced + Healthy"
           fi
 
   deploy-prod:

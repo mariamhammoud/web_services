@@ -7,6 +7,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   lint:
     name: Lint and unit tests
@@ -90,6 +93,7 @@ jobs:
           limit-severities-for-sarif: true
           exit-code: "0"
 
+      # SARIF artifacts only (no upload-sarif — private repos lack Code Security).
       - name: Store IaC SARIF reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -99,5 +103,3 @@ jobs:
             trivy-iac-helm.sarif
             trivy-iac-k8s.sarif
           retention-days: 30
-      # SARIF artifacts above replace GitHub Security uploads (Code scanning requires
-      # GitHub Code Security on private repos). Re-enable upload-sarif when licensed.
