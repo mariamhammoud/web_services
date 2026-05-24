@@ -35,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
       actions: read
 
     steps:
@@ -100,20 +99,5 @@ jobs:
             trivy-iac-helm.sarif
             trivy-iac-k8s.sarif
           retention-days: 30
-
-      # Requires Code scanning enabled under Settings → Code security and analysis.
-      - name: Upload Helm IaC SARIF to GitHub Security
-        if: always()
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-iac-helm.sarif
-          category: trivy-iac-helm
-
-      - name: Upload Kubernetes IaC SARIF to GitHub Security
-        if: always()
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-iac-k8s.sarif
-          category: trivy-iac-k8s
+      # SARIF artifacts above replace GitHub Security uploads (Code scanning requires
+      # GitHub Code Security on private repos). Re-enable upload-sarif when licensed.

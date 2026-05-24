@@ -56,7 +56,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
       actions: read
 
     steps:
@@ -121,23 +120,7 @@ jobs:
             trivy-iac-helm.sarif
             trivy-iac-k8s.sarif
           retention-days: 30
-
-      # Requires Code scanning enabled under Settings → Code security and analysis.
-      - name: Upload Helm IaC SARIF to GitHub Security
-        if: always()
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-iac-helm.sarif
-          category: trivy-iac-helm
-
-      - name: Upload Kubernetes IaC SARIF to GitHub Security
-        if: always()
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-iac-k8s.sarif
-          category: trivy-iac-k8s
+      # SARIF artifacts only — Code scanning upload needs GitHub Code Security on private repos.
 
   build-scan-push:
     name: Build image, scan, and push to registry
@@ -146,7 +129,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      security-events: write
       actions: read
 
     outputs:
@@ -240,23 +222,6 @@ jobs:
             trivy-image-wordpress.sarif
             trivy-image-mariadb.sarif
           retention-days: 30
-
-      # Requires Code scanning enabled under Settings → Code security and analysis.
-      - name: Publish WordPress image SARIF
-        if: always()
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-image-wordpress.sarif
-          category: trivy-image-wordpress
-
-      - name: Publish MariaDB image SARIF
-        if: always()
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-image-mariadb.sarif
-          category: trivy-image-mariadb
 
       - name: Generate WordPress SBOM (CycloneDX)
         uses: aquasecurity/trivy-action@v0.36.0
@@ -412,7 +377,13 @@ jobs:
             argocd_cli app terminate-op wordpress-dev 2>/dev/null || true
             sleep 10
           done
-          argocd_cli app wait wordpress-dev --sync --health --timeout 600
+          if ! argocd_cli app wait wordpress-dev --sync --health --timeout 600; then
+            echo "::error::wordpress-dev did not reach Synced + Healthy"
+            argocd_cli app get wordpress-dev || true
+            kubectl get pods -n dev -o wide || true
+            kubectl get events -n dev --sort-by=.lastTimestamp | tail -30 || true
+            exit 1
+          fi
 
   deploy-prod:
     name: Deploy to prod (Argo CD, manual approval)
