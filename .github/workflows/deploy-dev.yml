@@ -6,7 +6,7 @@
 #   REGISTRY_TOKEN        — classic PAT with read:packages for GHCR pull
 #   WORDPRESS_DB_PASSWORD — WordPress DB user password (wordpress-helm-credentials + MariaDB wpuser)
 #   MYSQL_ROOT_PASSWORD   — MariaDB root password (wordpress-mariadb-secret)
-#   ARGOCD_SERVER         — host:port (e.g. 192.168.100.20:30443, no https://) for argocd CLI --grpc-web --insecure
+#   ARGOCD_SERVER         — any host:port; CI uses 127.0.0.1:30080 when server.insecure (see scripts/argocd-ci-env.sh)
 #   ARGOCD_PASSWORD       — Argo CD admin password (initial password from install) OR use a session token flow below
 #
 # Optional: ARGOCD_AUTH_TOKEN — if set, used instead of admin login (long-lived token you create in Argo CD UI)
@@ -93,20 +93,18 @@ jobs:
           ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
-          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
+          # shellcheck source=scripts/argocd-ci-env.sh
+          source scripts/argocd-ci-env.sh
           argocd_cli() {
             if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
-              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
+              argocd --server "${ARGOCD_SERVER}" "${ARGOCD_CLI_FLAGS[@]}" --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
             else
-              argocd "$@"
+              argocd "${ARGOCD_CLI_FLAGS[@]}" "$@"
             fi
           }
           if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
-            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
+            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" "${ARGOCD_CLI_FLAGS[@]}"
           fi
           for _ in 1 2 3 4 5 6; do
             if argocd_cli app sync wordpress-dev --async 2>/dev/null; then

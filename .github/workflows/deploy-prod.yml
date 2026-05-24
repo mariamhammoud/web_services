@@ -88,20 +88,18 @@ jobs:
           ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
-          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
+          # shellcheck source=scripts/argocd-ci-env.sh
+          source scripts/argocd-ci-env.sh
           argocd_cli() {
             if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
-              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
+              argocd --server "${ARGOCD_SERVER}" "${ARGOCD_CLI_FLAGS[@]}" --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
             else
-              argocd "$@"
+              argocd "${ARGOCD_CLI_FLAGS[@]}" "$@"
             fi
           }
           if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
-            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
+            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" "${ARGOCD_CLI_FLAGS[@]}"
           fi
           for _ in 1 2 3 4 5 6; do
             if argocd_cli app sync wordpress-prod --async 2>/dev/null; then

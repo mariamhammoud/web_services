@@ -347,19 +347,16 @@ jobs:
           ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
-          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
+          # shellcheck source=scripts/argocd-ci-env.sh
+          source scripts/argocd-ci-env.sh
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
           test -n "${MARIADB_IMAGE_REPOSITORY}" || { echo "Missing MARIADB_IMAGE_REPOSITORY output" >&2; exit 1; }
           echo "Deploy images: wordpress=${IMAGE_REPOSITORY}:${IMAGE_TAG} mariadb=${MARIADB_IMAGE_REPOSITORY}:${IMAGE_TAG}"
           argocd_cli() {
             if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
-              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
+              argocd --server "${ARGOCD_SERVER}" "${ARGOCD_CLI_FLAGS[@]}" --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
             else
-              # After argocd login, use the saved CLI context (do not pass --server only).
-              argocd "$@"
+              argocd "${ARGOCD_CLI_FLAGS[@]}" "$@"
             fi
           }
           argocd_fail() {
@@ -373,8 +370,8 @@ jobs:
           }
           if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
-            if ! argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure; then
-              argocd_fail "argocd login failed (check ARGOCD_SERVER from self-hosted runner: ${ARGOCD_SERVER})"
+            if ! argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" "${ARGOCD_CLI_FLAGS[@]}"; then
+              argocd_fail "argocd login failed at ${ARGOCD_SERVER} (use HTTP NodePort 30080 with server.insecure)"
             fi
           fi
           if ! argocd_cli app get wordpress-dev >/dev/null 2>&1; then
@@ -466,21 +463,19 @@ jobs:
           ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${ARGOCD_SERVER}" || { echo "Missing secret ARGOCD_SERVER" >&2; exit 1; }
-          ARGOCD_SERVER="${ARGOCD_SERVER#https://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER#http://}"
-          ARGOCD_SERVER="${ARGOCD_SERVER%/}"
+          # shellcheck source=scripts/argocd-ci-env.sh
+          source scripts/argocd-ci-env.sh
           test -n "${IMAGE_REPOSITORY}" && test -n "${IMAGE_TAG}"
           argocd_cli() {
             if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
-              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
+              argocd --server "${ARGOCD_SERVER}" "${ARGOCD_CLI_FLAGS[@]}" --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
             else
-              argocd "$@"
+              argocd "${ARGOCD_CLI_FLAGS[@]}" "$@"
             fi
           }
           if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
             test -n "${ARGOCD_PASSWORD}" || { echo "Set ARGOCD_PASSWORD or ARGOCD_AUTH_TOKEN" >&2; exit 1; }
-            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" --grpc-web --insecure
+            argocd login "${ARGOCD_SERVER}" --username admin --password "${ARGOCD_PASSWORD}" "${ARGOCD_CLI_FLAGS[@]}"
           fi
           argocd_cli app set wordpress-prod \
             -p image.repository="${IMAGE_REPOSITORY}" \

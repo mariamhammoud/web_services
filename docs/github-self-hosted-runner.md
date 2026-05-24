@@ -27,7 +27,7 @@ GitHub: **Settings → Actions → Runners** — runner **Idle**.
 | Secret | Example |
 |--------|---------|
 | `KUBE_CONFIG` | kubeconfig with `server: https://192.168.100.10:6443` |
-| `ARGOCD_SERVER` | `192.168.100.20:30443` (host:port, **no** `https://` — required for `argocd login --grpc-web`) |
+| `ARGOCD_SERVER` | Any host:port (e.g. `192.168.100.20:30443`). CI rewrites to **`127.0.0.1:30080`** with `--grpc-web --plaintext` because the chart sets `server.insecure: true` (HTTP NodePort, not HTTPS 30443). |
 | `ARGOCD_PASSWORD` or `ARGOCD_AUTH_TOKEN` | Argo admin login |
 | `REGISTRY_USERNAME` / `REGISTRY_TOKEN` | GHCR pull for `ghcr-credentials` |
 | `WORDPRESS_DB_PASSWORD` | WordPress + MariaDB user |
