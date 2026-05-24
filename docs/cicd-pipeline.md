@@ -92,3 +92,4 @@ Configure the `production` environment under **Settings → Environments** in Gi
 | Self-hosted runner (deploy jobs) | [github-self-hosted-runner.md](github-self-hosted-runner.md) |
 | Argo CD install and applications | [k8s/argocd/README.md](../k8s/argocd/README.md) |
 | WordPress Helm chart and deploy secrets | [helm/wordpress/README.md](../helm/wordpress/README.md) |
+| Disaster recovery (backups, rollback, IaC rebuild) | [disaster-recovery.md](disaster-recovery.md) |

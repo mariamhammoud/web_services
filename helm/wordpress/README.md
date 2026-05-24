@@ -97,6 +97,8 @@ helm upgrade --install wordpress ./helm/wordpress --namespace prod --create-name
 
 WordPress persistence is controlled by `persistence.enabled`. MariaDB persistence is created from the StatefulSet `volumeClaimTemplates` when `mariadb.enabled=true`.
 
+Backup and restore: **[docs/disaster-recovery.md](../../docs/disaster-recovery.md)** (`scripts/backup-all.sh`, `scripts/backup-mariadb.sh`, `scripts/backup-wordpress-pvc.sh`).
+
 ```yaml
 persistence:
   enabled: true

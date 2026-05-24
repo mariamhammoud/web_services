@@ -13,6 +13,7 @@ terraform/*.tfstate
 terraform/*.tfstate.*
 terraform/terraform.tfvars
 terraform/*.auto.tfvars
+backups/
 terraform/state-backups/
 
 # Python cache files
