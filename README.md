@@ -13,6 +13,7 @@ This repository deploys WordPress with Helm. The `k8s/` directory only contains 
 | Terraform backup / import / daily plan | [docs/terraform-operations.md](docs/terraform-operations.md) |
 | Cluster health (k3s versions, TLS, apps) | [docs/cluster-health.md](docs/cluster-health.md) |
 | **CI/CD pipeline** (GitHub Actions → Argo CD → K8s) | [docs/cicd-pipeline.md](docs/cicd-pipeline.md) |
+| **Disaster recovery** (backups, rollback, IaC rebuild) | [docs/disaster-recovery.md](docs/disaster-recovery.md) |
 | **Secrets management** (GitHub → CI → K8s → pods) | [docs/secrets-management.md](docs/secrets-management.md) |
 | Self-hosted GitHub Actions runner | [docs/github-self-hosted-runner.md](docs/github-self-hosted-runner.md) |
 | k3s cluster and Argo CD | [k8s/README.md](k8s/README.md), [k8s/argocd/README.md](k8s/argocd/README.md) |
@@ -63,10 +64,11 @@ bash scripts/ci-lint.sh
 | Command | What it runs |
 |---------|----------------|
 | `bash scripts/ci-test.sh` | Lint + Helm validation + **unit tests** (CI default) |
-| `bash scripts/ci-integration-test.sh` | Full integration suite: HTTP/TLS, RSS, cluster pods, REST API (post-deploy) |
+| `bash scripts/ci-integration-test.sh` | Post-deploy suite: integration + E2E (HTTP/TLS, RSS, cluster, REST API, admin publish) |
 | `bash scripts/ci-api-test.sh` | Alias for `ci-integration-test.sh` |
 | `pytest` | Unit tests only (`pytest.ini` selects `-m unit`) |
-| `pytest -m integration` | All live deployment tests (site + cluster + REST API) |
+| `pytest -m integration` | Live deployment tests (site + cluster + REST API) |
+| `pytest -m e2e` | Admin login, publish post, logout (needs `WORDPRESS_ADMIN_PASSWORD`) |
 | `pytest -m api` | WordPress REST API checks only |
 | `bash tests/run_smoke_tests.sh` | Bash smoke tests against a running site (HTTP + REST API) |
 

@@ -37,13 +37,39 @@ wait_for_site() {
   return 1
 }
 
+load_admin_credentials() {
+  if [ -n "${WORDPRESS_ADMIN_PASSWORD:-}" ]; then
+    return 0
+  fi
+  if [ -z "${KUBECONFIG:-}" ] || ! command -v kubectl >/dev/null 2>&1; then
+    return 0
+  fi
+  local ns="${INTEGRATION_K8S_NAMESPACE:-dev}"
+  local secret="${INTEGRATION_CREDENTIALS_SECRET:-wordpress-helm-credentials}"
+  WORDPRESS_ADMIN_PASSWORD="$(
+    kubectl get secret "${secret}" -n "${ns}" \
+      -o jsonpath='{.data.WORDPRESS_ADMIN_PASSWORD}' 2>/dev/null | base64 -d || true
+  )"
+  export WORDPRESS_ADMIN_PASSWORD
+  export WORDPRESS_ADMIN_USER="${WORDPRESS_ADMIN_USER:-admin}"
+}
+
 info "Installing test dependencies"
 python3 -m pip install -q -r "${ROOT}/requirements-dev.txt"
 
 wait_for_site
+load_admin_credentials
 
 info "Running integration tests"
 cd "${ROOT}"
 python3 -m pytest -m integration -v
 
-info "Integration tests passed"
+if [ -n "${WORDPRESS_ADMIN_PASSWORD:-}" ]; then
+  info "Syncing WordPress admin password to match cluster secret"
+  bash "${ROOT}/scripts/sync-wordpress-admin-password.sh"
+fi
+
+info "Running end-to-end tests"
+python3 -m pytest -m e2e -v
+
+info "Post-deploy tests passed"
