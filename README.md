@@ -62,10 +62,11 @@ bash scripts/ci-lint.sh
 | Command | What it runs |
 |---------|----------------|
 | `bash scripts/ci-test.sh` | Lint + Helm validation + **unit tests** (CI default) |
-| `bash scripts/ci-api-test.sh` | WordPress REST API tests (post-deploy on self-hosted runner) |
+| `bash scripts/ci-integration-test.sh` | Full integration suite: HTTP/TLS, RSS, cluster pods, REST API (post-deploy) |
+| `bash scripts/ci-api-test.sh` | Alias for `ci-integration-test.sh` |
 | `pytest` | Unit tests only (`pytest.ini` selects `-m unit`) |
-| `pytest -m integration` | Deployment smoke tests (env vars + optional live URLs) |
-| `pytest -m api` | WordPress REST API checks against a live site |
+| `pytest -m integration` | All live deployment tests (site + cluster + REST API) |
+| `pytest -m api` | WordPress REST API checks only |
 | `bash tests/run_smoke_tests.sh` | Bash smoke tests against a running site (HTTP + REST API) |
 
 Unit tests cover the whole repo without a live cluster: every tracked `.py` / `.sh` file, parseable YAML, Helm lint + template shape (dev/prod), `k8s/` manifests, Terraform fmt/validate, Docker build contexts, GitHub/cicd workflows, and `scripts/generate-helm-secrets-yaml.py`. Optional: install `kubeconform` locally to also validate `k8s/` schemas in unit tests.
