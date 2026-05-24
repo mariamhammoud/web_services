@@ -74,3 +74,26 @@ def test_cmd_mariadb_k8s_secret_manifest(capsys, monkeypatch):
     assert "namespace: prod" in out
     assert "MARIADB_ROOT_PASSWORD: \"root-secret\"" in out
     assert "MARIADB_PASSWORD: \"wp-secret\"" in out
+
+
+def test_cmd_helm_exits_when_passwords_missing(tmp_path, monkeypatch):
+    monkeypatch.delenv("WORDPRESS_DB_PASSWORD", raising=False)
+    monkeypatch.delenv("MYSQL_ROOT_PASSWORD", raising=False)
+    with pytest.raises(SystemExit) as exc:
+        cmd_helm(tmp_path / "out.yaml")
+    assert exc.value.code != 0
+
+
+def test_cmd_k8s_secret_exits_without_db_password(monkeypatch):
+    monkeypatch.delenv("WORDPRESS_DB_PASSWORD", raising=False)
+    with pytest.raises(SystemExit) as exc:
+        cmd_k8s_secret("dev", "wordpress-helm-credentials")
+    assert exc.value.code != 0
+
+
+def test_cmd_mariadb_k8s_secret_exits_without_root_password(monkeypatch):
+    monkeypatch.setenv("WORDPRESS_DB_PASSWORD", "wp-secret")
+    monkeypatch.delenv("MYSQL_ROOT_PASSWORD", raising=False)
+    with pytest.raises(SystemExit) as exc:
+        cmd_mariadb_k8s_secret("dev", "wordpress-mariadb-secret")
+    assert exc.value.code != 0

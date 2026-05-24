@@ -66,6 +66,8 @@ bash scripts/ci-lint.sh
 | `pytest -m integration` | Deployment smoke tests (env vars + optional live URLs) |
 | `bash tests/run_smoke_tests.sh` | Bash smoke tests against a running site |
 
+Unit tests cover the whole repo without a live cluster: every tracked `.py` / `.sh` file, parseable YAML, Helm lint + template shape (dev/prod), `k8s/` manifests, Terraform fmt/validate, Docker build contexts, GitHub/cicd workflows, and `scripts/generate-helm-secrets-yaml.py`. Optional: install `kubeconform` locally to also validate `k8s/` schemas in unit tests.
+
 Integration tests need a configured environment:
 
 ```bash
