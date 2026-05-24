@@ -114,3 +114,13 @@ jobs:
             sleep 10
           done
           argocd_cli app wait wordpress-dev --sync --health --timeout 600
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Run WordPress REST API tests
+        env:
+          WORDPRESS_SITEURL: ${{ vars.WORDPRESS_DEV_SITEURL }}
+        run: bash scripts/ci-api-test.sh

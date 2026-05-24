@@ -401,9 +401,28 @@ jobs:
             argocd_fail "wordpress-dev did not reach Synced + Healthy within 15m"
           fi
 
+  api-test-dev:
+    name: API tests (dev WordPress)
+    needs: deploy-dev
+    runs-on: self-hosted
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Run WordPress REST API tests
+        env:
+          WORDPRESS_SITEURL: ${{ vars.WORDPRESS_DEV_SITEURL }}
+        run: bash scripts/ci-api-test.sh
+
   deploy-prod:
     name: Deploy to prod (Argo CD, manual approval)
-    needs: [build-scan-push, deploy-dev]
+    needs: [build-scan-push, deploy-dev, api-test-dev]
     if: github.ref == 'refs/heads/main'
     runs-on: self-hosted
     environment: production
