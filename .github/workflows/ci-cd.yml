@@ -147,7 +147,7 @@ jobs:
           echo "mariadb_repository=ghcr.io/${owner_repo_lower}/mariadb" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build WordPress image (load locally for scan)
         uses: docker/build-push-action@v6
