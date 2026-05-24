@@ -45,7 +45,7 @@ jobs:
         uses: azure/setup-helm@v4
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
 
       - name: Run tests (lint, Helm, shell, unit tests)
         run: bash scripts/ci-test.sh
