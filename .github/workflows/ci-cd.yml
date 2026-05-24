@@ -150,7 +150,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build WordPress image (load locally for scan)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.WORDPRESS_BUILD_CONTEXT }}
           push: false
@@ -159,7 +159,7 @@ jobs:
             ${{ steps.image.outputs.wordpress_repository }}:${{ github.sha }}
 
       - name: Build MariaDB image (load locally for scan)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.MARIADB_BUILD_CONTEXT }}
           push: false
