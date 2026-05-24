@@ -1,4 +1,4 @@
-FROM mariadb:11.4
+FROM mariadb:12.2
 
 RUN set -eux; \
   apt-get update; \
