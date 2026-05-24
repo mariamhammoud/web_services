@@ -44,3 +44,15 @@ Details: [docs/proxmox-nat.md](../docs/proxmox-nat.md).
 
 - Create **`grafana-admin`** Secret before first deploy (see `k8s/monitoring/examples/grafana-admin.secret.example.yaml`). Never commit real passwords.
 - Keep Prometheus off the public internet; query it from Grafana or the LAN.
+
+## Remove Docker from the monitoring VM (optional)
+
+After monitoring runs in k3s, **Docker Engine is not required** on `k8s-worker-monitoring` (k3s uses containerd). To uninstall packages left from an old Compose bootstrap:
+
+```bash
+# on k8s-worker-monitoring
+cd ~/web_services
+bash scripts/uninstall-docker-monitoring-vm.sh
+```
+
+Then from **k8s-master**, confirm pods are still **Running**.
