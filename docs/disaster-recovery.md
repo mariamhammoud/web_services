@@ -40,7 +40,7 @@ MariaDB runs as a **StatefulSet** in the `dev` namespace when `mariadb.enabled=t
 | Dev | `dev` | `wordpress` |
 | Prod | `dev` (shared mock host) | `wordpress_prod` |
 
-**Method:** logical backup with `mysqldump` (consistent, portable, works with k3s `local-path` volumes).
+**Method:** logical backup with `mariadb-dump` (MariaDB 11.x; falls back to a temporary client pod if the server image has no dump binary).
 
 ```bash
 # Dev schema
