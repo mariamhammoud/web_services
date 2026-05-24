@@ -70,15 +70,17 @@ flowchart TB
 
 1. **CI:** test, scan (Trivy), build, push images to the registry.
 2. **deploy-dev:** Actions sets image tags and Argo syncs the `wordpress-dev` application.
-3. **Stop** — no production deploy job runs on `dev`.
+3. **integration-test-dev:** HTTP/TLS, cluster pod health, and WordPress REST API checks against the live dev site.
+4. **Stop** — no production deploy job runs on `dev`.
 
 ### Merge / push to `main`
 
 1. **CI** runs again on `main` (same test/scan/build/push pipeline).
 2. **deploy-dev** still runs so the dev environment matches `main`.
-3. **deploy-prod** waits on the GitHub **`production`** environment (required reviewers).
-4. After approval: Actions applies prod secrets and runs `argocd app set` / sync for `wordpress-prod`.
-5. **Argo CD** applies the Helm chart into the **prod** namespace.
+3. **integration-test-dev** must pass before prod deploy is offered.
+4. **deploy-prod** waits on the GitHub **`production`** environment (required reviewers).
+5. After approval: Actions applies prod secrets and runs `argocd app set` / sync for `wordpress-prod`.
+6. **Argo CD** applies the Helm chart into the **prod** namespace.
 
 Configure the `production` environment under **Settings → Environments** in GitHub. Prod deploy details: [helm/wordpress/README.md](../helm/wordpress/README.md#github-actions-secrets-deploy-workflows).
 

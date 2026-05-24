@@ -401,8 +401,8 @@ jobs:
             argocd_fail "wordpress-dev did not reach Synced + Healthy within 15m"
           fi
 
-  api-test-dev:
-    name: API tests (dev WordPress)
+  integration-test-dev:
+    name: Integration tests (dev WordPress)
     needs: deploy-dev
     runs-on: self-hosted
 
@@ -410,19 +410,28 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v5
+
+      - name: Write kubeconfig
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: bash scripts/gha-write-kubeconfig.sh "${RUNNER_TEMP}/kubeconfig"
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.x"
 
-      - name: Run WordPress REST API tests
+      - name: Run integration tests
         env:
           WORDPRESS_SITEURL: ${{ vars.WORDPRESS_DEV_SITEURL }}
-        run: bash scripts/ci-api-test.sh
+          WORDPRESS_DB_PASSWORD: ${{ secrets.WORDPRESS_DB_PASSWORD }}
+        run: bash scripts/ci-integration-test.sh
 
   deploy-prod:
     name: Deploy to prod (Argo CD, manual approval)
-    needs: [build-scan-push, deploy-dev, api-test-dev]
+    needs: [build-scan-push, deploy-dev, integration-test-dev]
     if: github.ref == 'refs/heads/main'
     runs-on: self-hosted
     environment: production

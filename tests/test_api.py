@@ -5,16 +5,10 @@ import os
 
 import pytest
 
-from tests._api_helpers import fetch_rest_json, wordpress_base_url
+from tests._api_helpers import fetch_rest_json
+from tests._integration_helpers import skip_or_fail, wordpress_site_url
 
 pytestmark = [pytest.mark.integration, pytest.mark.api]
-
-
-def _skip_if_unreachable(exc: BaseException) -> None:
-    if isinstance(exc, ConnectionError):
-        pytest.skip(f"WordPress site not reachable at {wordpress_base_url()}: {exc}")
-    if isinstance(exc, AssertionError):
-        pytest.skip(f"WordPress REST API not accessible: {exc}")
 
 
 @pytest.fixture(scope="module")
@@ -22,7 +16,7 @@ def rest_root():
     try:
         return fetch_rest_json("/")
     except (ConnectionError, AssertionError) as exc:
-        _skip_if_unreachable(exc)
+        skip_or_fail(str(exc))
 
 
 def test_rest_api_root_is_discoverable(rest_root):
@@ -41,7 +35,7 @@ def test_rest_api_posts_list_returns_published_content():
     try:
         posts = fetch_rest_json("/wp/v2/posts")
     except (ConnectionError, AssertionError) as exc:
-        _skip_if_unreachable(exc)
+        skip_or_fail(str(exc))
 
     assert isinstance(posts, list)
     assert posts, "Expected at least one published post (Hello world sample)"
@@ -55,7 +49,7 @@ def test_rest_api_post_types_include_post_and_page():
     try:
         types = fetch_rest_json("/wp/v2/types")
     except (ConnectionError, AssertionError) as exc:
-        _skip_if_unreachable(exc)
+        skip_or_fail(str(exc))
 
     assert isinstance(types, dict)
     assert "post" in types
@@ -66,7 +60,7 @@ def test_rest_api_public_user_profile_is_readable():
     try:
         user = fetch_rest_json("/wp/v2/users/1")
     except (ConnectionError, AssertionError) as exc:
-        _skip_if_unreachable(exc)
+        skip_or_fail(str(exc))
 
     assert isinstance(user, dict)
     assert user.get("id") == 1

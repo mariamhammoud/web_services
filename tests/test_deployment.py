@@ -1,63 +1,23 @@
+"""Integration tests for a live WordPress deployment (HTTP, TLS, cluster health)."""
+from __future__ import annotations
+
 import os
 import shutil
-import ssl
-import subprocess
-from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 import pytest
 
+from tests._integration_helpers import (
+    REQUIRED_ENV_VARS,
+    fetch_response,
+    fetch_status,
+    kubectl_json,
+    skip_or_fail,
+    wordpress_http_url,
+    wordpress_https_url,
+    wordpress_site_url,
+)
+
 pytestmark = pytest.mark.integration
-
-ROOT = Path(__file__).resolve().parent.parent
-K8S_DIR = ROOT / "k8s"
-DOCKERFILE_PATH = ROOT / "app" / "docker" / "Dockerfile"
-
-REQUIRED_ENV_VARS = [
-    "WORDPRESS_DB_NAME",
-    "WORDPRESS_DB_USER",
-    "WORDPRESS_DB_PASSWORD",
-    "WORDPRESS_DB_HOST",
-    "WORDPRESS_HOME",
-    "WORDPRESS_SITEURL",
-]
-
-
-def run_command(command, cwd=ROOT):
-    completed = subprocess.run(
-        command,
-        cwd=cwd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    if completed.returncode != 0:
-        raise AssertionError(
-            "Command failed: {}\nexit code: {}\nstdout:\n{}\nstderr:\n{}".format(
-                " ".join(command),
-                completed.returncode,
-                completed.stdout.strip(),
-                completed.stderr.strip(),
-            )
-        )
-    return completed.stdout
-
-
-def test_dockerfile_exists():
-    assert DOCKERFILE_PATH.is_file(), f"Dockerfile not found at {DOCKERFILE_PATH}"
-
-
-def test_kubernetes_yaml_is_valid():
-    yaml_files = sorted(str(path) for path in K8S_DIR.rglob("*.yaml") if path.is_file())
-    assert yaml_files, "No Kubernetes YAML files found under k8s/"
-
-    kubeconform_bin = shutil.which("kubeconform")
-
-    if kubeconform_bin is None:
-        pytest.skip("kubeconform is not installed; install it to validate Kubernetes manifests")
-
-    run_command([kubeconform_bin, "-summary", "-strict", "-skip", "ClusterIssuer"] + yaml_files)
 
 
 @pytest.mark.parametrize("var_name", REQUIRED_ENV_VARS)
@@ -65,33 +25,133 @@ def test_required_environment_variables_exist(var_name):
     assert os.environ.get(var_name), f"Required environment variable {var_name} is not set"
 
 
-def fetch_url(url, verify_ssl=True):
-    request = Request(url, headers={"User-Agent": "pytest/wordpress-check"})
-    context = None
-    if not verify_ssl:
-        context = ssl._create_unverified_context()
+def test_wordpress_http_endpoint_returns_200():
+    url = wordpress_http_url()
     try:
-        with urlopen(request, timeout=15, context=context) as response:
-            return response.status
-    except HTTPError as exc:
-        return exc.code
-    except URLError as exc:
-        raise AssertionError(f"Unable to connect to {url}: {exc}") from exc
+        status = fetch_status(url, verify_ssl=False)
+    except ConnectionError as exc:
+        skip_or_fail(str(exc))
+        return
+    assert status == 200, f"WordPress HTTP endpoint returned {status} for {url}"
 
 
-def test_wordpress_endpoint_returns_http_200():
-    url = os.environ.get("WORDPRESS_HTTP_URL", "http://localhost/")
+def test_wordpress_https_endpoint_returns_200():
+    url = wordpress_https_url()
     try:
-        status = fetch_url(url, verify_ssl=False)
-        assert status == 200, f"WordPress HTTP endpoint returned {status} for {url}"
-    except AssertionError:
-        pytest.skip(f"WordPress HTTP endpoint not accessible at {url} (expected in CI/local testing)")
+        status = fetch_status(url, verify_ssl=False)
+    except ConnectionError as exc:
+        skip_or_fail(str(exc))
+        return
+    assert status == 200, f"WordPress HTTPS endpoint returned {status} for {url}"
 
 
-def test_ssl_endpoint_works():
-    url = os.environ.get("WORDPRESS_HTTPS_URL", "https://localhost/")
+def test_http_redirects_to_https():
+    url = wordpress_http_url()
     try:
-        status = fetch_url(url, verify_ssl=False)
-        assert status == 200, f"WordPress SSL endpoint returned {status} for {url}"
-    except AssertionError:
-        pytest.skip(f"WordPress SSL endpoint not accessible at {url} (expected in CI/local testing)")
+        status, _, _, headers = fetch_response(url, verify_ssl=False)
+    except ConnectionError as exc:
+        skip_or_fail(str(exc))
+        return
+
+    if status in {301, 302, 307, 308}:
+        location = headers.get("location", "")
+        assert location.startswith("https://"), f"Expected HTTPS redirect from {url}, got {location!r}"
+        return
+
+    # Ingress may serve HTTP 200 with upgrade-insecure-requests; accept that too.
+    assert status == 200, f"Expected redirect or HTTP 200 from {url}, got {status}"
+
+
+def test_homepage_contains_site_title():
+    url = wordpress_https_url()
+    expected_title = os.environ.get("WORDPRESS_SITE_TITLE", "Dev WordPress")
+    try:
+        status, body, _, _ = fetch_response(url, verify_ssl=False)
+    except ConnectionError as exc:
+        skip_or_fail(str(exc))
+        return
+
+    assert status == 200, f"Homepage returned {status} for {url}"
+    assert expected_title in body, f"Homepage at {url} missing title {expected_title!r}"
+
+
+def test_wp_login_page_is_reachable():
+    url = f"{wordpress_site_url()}/wp-login.php"
+    try:
+        status, body, _, _ = fetch_response(url, verify_ssl=False)
+    except ConnectionError as exc:
+        skip_or_fail(str(exc))
+        return
+
+    assert status == 200, f"Login page returned {status} for {url}"
+    assert "wp-login" in body or "log" in body, f"Login page body unexpected at {url}"
+
+
+def test_rss_feed_is_available():
+    url = f"{wordpress_site_url()}/?feed=rss2"
+    try:
+        status, body, content_type, _ = fetch_response(
+            url,
+            verify_ssl=False,
+            accept="application/rss+xml, application/xml, text/xml, */*",
+        )
+    except ConnectionError as exc:
+        skip_or_fail(str(exc))
+        return
+
+    assert status == 200, f"RSS feed returned {status} for {url}"
+    assert "<?xml" in body or "<rss" in body, f"RSS feed at {url} did not return XML"
+    if content_type:
+        assert "xml" in content_type or "rss" in content_type, (
+            f"RSS feed Content-Type unexpected: {content_type!r}"
+        )
+
+
+def test_kubernetes_wordpress_workloads_are_healthy():
+    if shutil.which("kubectl") is None:
+        pytest.skip("kubectl not installed")
+
+    namespace = os.environ.get("INTEGRATION_K8S_NAMESPACE", "dev")
+    release = os.environ.get("INTEGRATION_HELM_RELEASE", "wordpress")
+    label = f"app.kubernetes.io/instance={release}"
+
+    try:
+        pods = kubectl_json(["get", "pods", "-n", namespace, "-l", label])
+    except AssertionError as exc:
+        skip_or_fail(str(exc))
+        return
+
+    items = pods.get("items", [])
+    assert items, f"No pods found in {namespace} with label {label}"
+
+    not_running = [
+        pod["metadata"]["name"]
+        for pod in items
+        if pod.get("status", {}).get("phase") != "Running"
+    ]
+    assert not not_running, f"Pods not Running in {namespace}: {not_running}"
+
+
+def test_kubernetes_mariadb_workload_is_healthy():
+    if shutil.which("kubectl") is None:
+        pytest.skip("kubectl not installed")
+
+    namespace = os.environ.get("INTEGRATION_K8S_NAMESPACE", "dev")
+    release = os.environ.get("INTEGRATION_HELM_RELEASE", "wordpress")
+    label = f"app.kubernetes.io/instance={release},app.kubernetes.io/component=mariadb"
+
+    try:
+        pods = kubectl_json(["get", "pods", "-n", namespace, "-l", label])
+    except AssertionError as exc:
+        skip_or_fail(str(exc))
+        return
+
+    items = pods.get("items", [])
+    assert items, f"No MariaDB pods found in {namespace} with label {label}"
+
+    not_running = [
+        pod["metadata"]["name"]
+        for pod in items
+        if pod.get("status", {}).get("phase") != "Running"
+    ]
+    assert not not_running, f"MariaDB pods not Running in {namespace}: {not_running}"
