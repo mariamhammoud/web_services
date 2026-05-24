@@ -1,6 +1,6 @@
 # Terraform (Proxmox VMs / optional LXC)
 
-Terraform in this repo manages the **Proxmox layer** (VMs and optional LXC containers). Guest networking stays in **netplan** ([setup.md](setup.md)). Kubernetes, Helm, Argo CD, and Docker Compose on nodes are unchanged (`scripts/`, `helm/`, `monitoring/`).
+Terraform in this repo manages the **Proxmox layer** (VMs and optional LXC containers). Guest networking stays in **netplan** ([setup.md](setup.md)). Kubernetes, Helm, Argo CD, and in-cluster monitoring are unchanged (`scripts/`, `helm/`, `k8s/monitoring/`).
 
 ## Layout
 
@@ -86,7 +86,7 @@ Example in `terraform.tfvars.example` — container `terraform-runner` at `192.1
 |-------|----------------------|
 | Proxmox NAT / iptables | [proxmox-nat.md](proxmox-nat.md), `scripts/proxmox-*.sh` |
 | k3s install / join | `scripts/k3s-*.sh` |
-| Monitoring Docker stack | `monitoring/docker-compose.yml`, `scripts/bootstrap-monitoring-*.sh` |
+| Monitoring (Prometheus + Grafana) | `k8s/monitoring/`, `scripts/bootstrap-monitoring-vm.sh` |
 | WordPress / Argo / K8s apps | Helm, Argo CD under `helm/`, `k8s/` |
 
 ## State and secrets

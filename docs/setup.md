@@ -46,7 +46,9 @@ bash scripts/set-node-hostname-via-k8s.sh k8s-worker-cicd k8s-worker-cicd
 
 ```bash
 # on the monitoring VM (copy the script from this repo first)
-sudo bash bootstrap-monitoring-vm.sh
+sudo bash scripts/bootstrap-monitoring-vm.sh
+# Or join k3s in the same step:
+sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<token>' bash scripts/bootstrap-monitoring-vm.sh
 ```
 
 With **qemu-guest-agent** installed in the VM, from Proxmox:

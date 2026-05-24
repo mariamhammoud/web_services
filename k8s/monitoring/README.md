@@ -1,15 +1,16 @@
-# Monitoring on Kubernetes (Option B)
+# Monitoring on Kubernetes
 
 In-cluster **Prometheus** + **Grafana** for the k3s cluster. Workloads run on **`k8s-worker-monitoring`** (`role=monitoring`). **hostPort** `3000` / `9090` keeps existing Proxmox DNAT (`13000` → Grafana) and LAN Prometheus access on **`192.168.100.30`**.
 
-Config: `monitoring/prometheus/prometheus-k8s.yml`, Grafana provisioning under `monitoring/grafana/`.
+Config: `k8s/monitoring/config/` (reference copy: `monitoring/prometheus/prometheus-k8s.yml`).
 
 ## Prerequisites
 
-1. **`k8s-worker-monitoring` joined as a k3s agent** (not Docker-only on that VM).
+1. **`k8s-worker-monitoring` joined as a k3s agent**.
 2. Node label: `kubectl label node k8s-worker-monitoring role=monitoring --overwrite`
 3. **`kubectl`** on **k8s-master** or **k8s-worker-cicd** (`export KUBECONFIG=...`).
 4. Grafana admin **Secret** before Grafana starts.
+5. Ports **3000** and **9090** free on the monitoring VM (used by Grafana/Prometheus **hostPort**).
 
 ### Join the monitoring VM to k3s (if not already)
 
@@ -19,23 +20,17 @@ On **k8s-master**:
 sudo bash scripts/k3s-print-join-token.sh
 ```
 
-On **k8s-worker-monitoring**:
+On **k8s-worker-monitoring** (hostname + optional k3s join in one step):
+
+```bash
+sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<token>' bash scripts/bootstrap-monitoring-vm.sh
+```
+
+Or install the agent only:
 
 ```bash
 sudo K3S_URL=https://192.168.100.10:6443 K3S_TOKEN='<token>' bash scripts/k3s-install-agent.sh
 ```
-
-### Migrate from Docker Compose on the monitoring VM
-
-Stop the standalone stack so ports **3000** / **9090** are free for Kubernetes **hostPort**:
-
-```bash
-# on k8s-worker-monitoring
-cd ~/web_services/monitoring
-docker compose down
-```
-
-Then deploy from an admin host (below). Proxmox DNAT **13000 → 3000** continues to work via the Grafana pod on `.30`.
 
 ## Deploy
 
@@ -215,5 +210,3 @@ Create `grafana-admin` Secret out-of-band; do not commit real passwords.
 ```bash
 kubectl delete -k k8s/monitoring
 ```
-
-To go back to Docker-only on the monitoring VM: `kubectl delete -k k8s/monitoring`, then `cd monitoring && docker compose up -d`.

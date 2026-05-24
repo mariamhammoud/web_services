@@ -9,7 +9,7 @@ This directory now only keeps cluster-level Kubernetes resources that are useful
 - `cert-manager/` - Certificate management resources for issuing TLS certificates.
 - `examples/` - Example manifests (e.g. WordPress credentials `Secret` for GitOps). See [docs/secrets-management.md](../docs/secrets-management.md).
 - `argocd/` - Argo CD Helm values, `Application` manifests, install docs ([argocd/README.md](argocd/README.md)).
-- `monitoring/` - Prometheus + Grafana ([monitoring/README.md](monitoring/README.md)).
+- `monitoring/` - In-cluster Prometheus + Grafana ([k8s/monitoring/README.md](monitoring/README.md)).
 
 ## Three-node Layout (Example, k3s)
 
@@ -102,7 +102,6 @@ Details: [argocd/README.md](argocd/README.md). **`192.168.100.20`** is for CI/ad
 Requires **`k8s-worker-monitoring`** as a k3s agent (`role=monitoring`). Includes **kube-state-metrics**, **node-exporter**, and Kubernetes service discovery.
 
 ```bash
-# Stop Docker Compose on the monitoring VM first if migrating (ports 3000/9090)
 cp k8s/monitoring/examples/grafana-admin.secret.example.yaml /tmp/grafana-admin.secret.yaml
 # Edit admin-password, then:
 kubectl apply -f /tmp/grafana-admin.secret.yaml && rm /tmp/grafana-admin.secret.yaml
@@ -111,7 +110,7 @@ kubectl apply -k k8s/monitoring
 
 Or Argo CD: `kubectl apply -f k8s/argocd/applications/monitoring.yaml`.
 
-Guides: [monitoring/README.md](monitoring/README.md) · [docs/monitoring-integration.md](../docs/monitoring-integration.md).
+Guides: [k8s/monitoring/README.md](monitoring/README.md) · [monitoring/README.md](../monitoring/README.md) · [docs/monitoring-integration.md](../docs/monitoring-integration.md).
 
 ### Recording completion
 

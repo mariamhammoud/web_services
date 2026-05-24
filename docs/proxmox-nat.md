@@ -148,16 +148,19 @@ Without `-s`, the whole internet can scrape metrics.
 
 ## Grafana credentials
 
-On the monitoring VM, set a strong password before `docker compose up`:
+Grafana runs in-cluster on **`k8s-worker-monitoring`**. Create the admin Secret **before** the Grafana pod starts:
 
 ```bash
-cd ~/web_services/monitoring
-cp .env.example .env
-# Edit GRAFANA_ADMIN_PASSWORD (long random value)
-docker compose up -d
+cp k8s/monitoring/examples/grafana-admin.secret.example.yaml /tmp/grafana-admin.secret.yaml
+# Edit admin-password (long random value), then:
+kubectl apply -f /tmp/grafana-admin.secret.yaml
+rm /tmp/grafana-admin.secret.yaml
+kubectl apply -k k8s/monitoring
 ```
 
-Never commit `.env`. Public Grafana (`:13000`) relies on this login — use a strong password.
+Never commit real passwords. Public Grafana (`:13000` or `https://grafana.wp.cloud-ip.cc`) relies on this login — use a strong password.
+
+Full deploy guide: [k8s/monitoring/README.md](../k8s/monitoring/README.md).
 
 ---
 

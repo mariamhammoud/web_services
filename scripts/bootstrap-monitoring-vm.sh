@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run on 192.168.100.30 (monitoring VM) as a user with sudo, before or after k3s join.
-# Sets hostname to k8s-worker-monitoring and optional k3s agent node-name.
+# Run on 192.168.100.30 (monitoring VM) as a user with sudo.
+# Sets hostname to k8s-worker-monitoring and optionally joins k3s as an agent.
 set -euo pipefail
 
 NEW_HOSTNAME="${NEW_HOSTNAME:-k8s-worker-monitoring}"
