@@ -23,7 +23,6 @@ concurrency:
 
 env:
   ARGOCD_VERSION: v2.13.2
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # Not named DOCKER_CONTEXT — that env var is reserved by the Docker CLI for named contexts.
   WORDPRESS_BUILD_CONTEXT: app/docker
   MARIADB_BUILD_CONTEXT: db
@@ -359,14 +358,17 @@ jobs:
             if [ -n "${ARGOCD_AUTH_TOKEN:-}" ]; then
               argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure --auth-token "${ARGOCD_AUTH_TOKEN}" "$@"
             else
-              argocd --server "${ARGOCD_SERVER}" --grpc-web --insecure "$@"
+              # After argocd login, use the saved CLI context (do not pass --server only).
+              argocd "$@"
             fi
           }
           argocd_fail() {
             echo "::error::$1"
             argocd_cli app get wordpress-dev || true
+            argocd_cli app resources wordpress-dev || true
+            kubectl get application wordpress-dev -n argocd -o jsonpath='{.status.conditions}' 2>/dev/null | tr ',' '\n' || true
             kubectl get pods -n dev -o wide || true
-            kubectl get events -n dev --sort-by=.lastTimestamp | tail -30 || true
+            kubectl get events -n dev --sort-by=.lastTimestamp | tail -40 || true
             exit 1
           }
           if [ -z "${ARGOCD_AUTH_TOKEN:-}" ]; then
@@ -385,18 +387,7 @@ jobs:
             -p mariadb.image.tag="${IMAGE_TAG}"; then
             argocd_fail "argocd app set failed (invalid helm parameters or RBAC)"
           fi
-          sync_ok=false
-          for _ in 1 2 3 4 5 6; do
-            if argocd_cli app sync wordpress-dev --async; then
-              sync_ok=true
-              break
-            fi
-            argocd_cli app terminate-op wordpress-dev 2>/dev/null || true
-            sleep 10
-          done
-          if [ "${sync_ok}" != true ]; then
-            argocd_fail "argocd app sync could not start after 6 attempts"
-          fi
+          # syncPolicy.automated applies app set; wait for that operation (no extra app sync).
           op_ok=false
           for _ in 1 2 3 4 5 6; do
             if argocd_cli app wait wordpress-dev --operation --timeout 300; then
@@ -404,13 +395,13 @@ jobs:
               break
             fi
             argocd_cli app terminate-op wordpress-dev 2>/dev/null || true
-            sleep 10
+            sleep 15
           done
           if [ "${op_ok}" != true ]; then
             argocd_fail "argocd sync operation did not complete within retries"
           fi
-          if ! argocd_cli app wait wordpress-dev --sync --health --timeout 600; then
-            argocd_fail "wordpress-dev did not reach Synced + Healthy"
+          if ! argocd_cli app wait wordpress-dev --sync --health --timeout 900; then
+            argocd_fail "wordpress-dev did not reach Synced + Healthy within 15m"
           fi
 
   deploy-prod:
