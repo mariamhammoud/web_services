@@ -8,6 +8,9 @@
 #   REGISTRY_TOKEN, WORDPRESS_DB_PASSWORD, MYSQL_ROOT_PASSWORD, ARGOCD_SERVER (host:port for CLI, e.g. 192.168.100.20:30443 — no https://),
 #   and either ARGOCD_AUTH_TOKEN or ARGOCD_PASSWORD.
 # Optional variable: REGISTRY_SERVER (defaults to ghcr.io).
+#
+# Path filter: docs-only pushes (*.md, docs/**) do not start this workflow.
+# Manual deploy: workflow_dispatch on deploy-dev.yml / deploy-prod.yml, or change a listed path.
 
 name: CI/CD
 
@@ -16,6 +19,22 @@ on:
     branches:
       - main
       - dev
+    paths:
+      - "app/**"
+      - "db/**"
+      - "helm/**"
+      - "k8s/**"
+      - "terraform/**"
+      - "infra/**"
+      - "monitoring/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "trivy.yaml"
+      - ".trivyignore.yaml"
+      - ".yamllint"
+      - "pytest.ini"
+      - "requirements-dev.txt"
 
 concurrency:
   group: ci-cd-${{ github.workflow }}-${{ github.ref }}
