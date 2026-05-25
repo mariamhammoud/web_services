@@ -2,7 +2,7 @@
 
 This document describes how code moves from a Git push to running WordPress and MariaDB workloads in Kubernetes. It complements the operational guides for [secrets](secrets-management.md), the [self-hosted runner](github-self-hosted-runner.md), and [Argo CD](../k8s/argocd/README.md).
 
-Workflow definitions live under [`.github/workflows/`](../.github/workflows/) (primary: [`ci-cd.yml`](../.github/workflows/ci-cd.yml)).
+Workflow definitions live under [`.github/workflows/`](../.github/workflows/) (primary: [`ci-cd.yml`](../.github/workflows/ci-cd.yml)). Reference layout and placeholders: [`cicd/README.md`](../cicd/README.md). Architecture diagram: [`images/cicd-pipeline.svg`](images/cicd-pipeline.svg) and [architecture.md](architecture.md#4-cicd-pipeline).
 
 ## GitOps overview
 
@@ -59,10 +59,12 @@ flowchart TB
     M1["Merge / push to main"]
     M2["CI again on main"]
     M3["deploy-dev still runs on main"]
+    M3b["integration-test-dev"]
     M4["deploy-prod: GitHub Environment approval"]
     M5["Actions: secrets + argocd app set wordpress-prod"]
     M6["Argo CD applies Helm to prod namespace"]
-    M1 --> M2 --> M3 --> M4 --> M5 --> M6
+    M1 --> M2 --> M3 --> M3b --> M4 --> M5 --> M6
+    M3 --> M3b
   end
 ```
 
@@ -93,3 +95,4 @@ Configure the `production` environment under **Settings → Environments** in Gi
 | Argo CD install and applications | [k8s/argocd/README.md](../k8s/argocd/README.md) |
 | WordPress Helm chart and deploy secrets | [helm/wordpress/README.md](../helm/wordpress/README.md) |
 | Disaster recovery (backups, rollback, IaC rebuild) | [disaster-recovery.md](disaster-recovery.md) |
+| Architecture (all diagrams) | [architecture.md](architecture.md) |
