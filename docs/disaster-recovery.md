@@ -54,10 +54,12 @@ Output: `backups/mariadb/<namespace>/<database>.<timestamp>.sql.gz`
 
 **Retention:** keep selected by `BACKUP_RETAIN_DAYS` (default `14`). Older files are deleted after each run.
 
-**Off-site copy:** copy `backups/` to another host (e.g. terraform-runner at `192.168.100.40`) or external object storage:
+**Off-site copy:** after `backup-setup-offsite.sh`, use `scripts/backup-sync-offsite.sh` or enable it in cron (`BACKUP_OFFSITE_SYNC=1 bash scripts/backup-install-cron.sh`). Default target: `vm@192.168.100.40:~/web_services-backups/`.
+
+Manual rsync:
 
 ```bash
-rsync -av ~/web_services/backups/ vm@192.168.100.40:~/web_services-backups/
+bash scripts/backup-sync-offsite.sh
 ```
 
 Also back up [Terraform state](terraform-operations.md) separately — it describes VM topology, not WordPress content.
@@ -89,14 +91,29 @@ bash scripts/backup-all.sh
 
 ### Scheduled backups (cron)
 
-On **k8s-master** (or any host that can reach the API):
+On **k8s-master** (recommended — backups are written under `~/web_services/backups/`):
 
 ```bash
-bash scripts/backup-install-cron.sh
+cd ~/web_services
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+# One-time: passwordless SSH to terraform-runner for off-site copy
+bash scripts/backup-setup-offsite.sh
+
+# Daily backup at 02:00 + rsync to 192.168.100.40
+BACKUP_OFFSITE_SYNC=1 bash scripts/backup-install-cron.sh
 crontab -l
 ```
 
 Default schedule: daily at **02:00** local time. Logs: `backups/cron.log`.
+
+**Off-site only (manual):**
+
+```bash
+bash scripts/backup-sync-offsite.sh
+```
+
+Remote path: `vm@192.168.100.40:~/web_services-backups/` (30-day retention on the runner by default).
 
 ---
 
