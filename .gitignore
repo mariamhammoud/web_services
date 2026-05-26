@@ -6,6 +6,7 @@ helm/wordpress/values-prod.secrets.yaml
 .env
 .env.local
 k8s/monitoring/grafana-admin.secret.yaml
+k8s/monitoring/alertmanager-smtp.secret.yaml
 
 # Terraform (secrets + state — see terraform/.gitignore)
 terraform/.terraform/

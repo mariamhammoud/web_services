@@ -1,0 +1,30 @@
+# Alertmanager routing (SMTP values come from Secret alertmanager-smtp via env expansion).
+# Apply: k8s/monitoring/examples/alertmanager-smtp.secret.example.yaml
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: "${SMTP_SMARTHOST}"
+  smtp_from: "${SMTP_FROM}"
+  smtp_auth_username: "${SMTP_AUTH_USERNAME}"
+  smtp_auth_password: "${SMTP_AUTH_PASSWORD}"
+  smtp_require_tls: true
+
+route:
+  receiver: email-default
+  group_by: ["alertname", "severity", "namespace"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: email-default
+    email_configs:
+      - to: "${ALERT_EMAIL_TO}"
+        send_resolved: true
+
+inhibit_rules:
+  # If the blackbox exporter is down, WordPress probe failures are a symptom, not the root cause.
+  - source_matchers:
+      - alertname = BlackboxExporterDown
+    target_matchers:
+      - alertname = WordPressSiteDown

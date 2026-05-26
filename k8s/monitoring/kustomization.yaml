@@ -12,6 +12,8 @@ resources:
   - prometheus-pvc.yaml
   - prometheus-deployment.yaml
   - prometheus-service.yaml
+  - alertmanager-deployment.yaml
+  - alertmanager-service.yaml
   - grafana-pvc.yaml
   - grafana-env-configmap.yaml
   - grafana-deployment.yaml
@@ -21,6 +23,10 @@ configMapGenerator:
   - name: prometheus-config
     files:
       - prometheus.yml=config/prometheus.yml
+      - alerts.yml=config/alerts.yml
+  - name: alertmanager-config
+    files:
+      - alertmanager.yml=config/alertmanager.yml
   - name: grafana-datasources
     files:
       - prometheus.yml=config/grafana-datasources.yaml

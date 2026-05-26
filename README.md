@@ -16,6 +16,8 @@ This repository deploys WordPress with Helm. The `k8s/` directory only contains 
 | **Disaster recovery** (backups, rollback, IaC rebuild) | [docs/disaster-recovery.md](docs/disaster-recovery.md) |
 | **Secrets management** (GitHub → CI → K8s → pods) | [docs/secrets-management.md](docs/secrets-management.md) |
 | Self-hosted GitHub Actions runner | [docs/github-self-hosted-runner.md](docs/github-self-hosted-runner.md) |
+| Monitoring (Prometheus + Grafana) | [docs/monitoring-integration.md](docs/monitoring-integration.md), [k8s/monitoring/README.md](k8s/monitoring/README.md) |
+| **Email alerting** (Prometheus + Alertmanager) | [docs/alerting.md](docs/alerting.md) |
 | k3s cluster and Argo CD | [k8s/README.md](k8s/README.md), [k8s/argocd/README.md](k8s/argocd/README.md) |
 | WordPress Helm chart | [helm/wordpress/README.md](helm/wordpress/README.md) |
 

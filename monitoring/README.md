@@ -6,6 +6,7 @@ Shared monitoring assets for the **k3s** stack. Prometheus and Grafana run **in-
 |-------|--------|
 | **Deploy on Kubernetes** | [k8s/monitoring/README.md](../k8s/monitoring/README.md) |
 | **Integration checklist** | [docs/monitoring-integration.md](../docs/monitoring-integration.md) |
+| **Email alerting** | [docs/alerting.md](../docs/alerting.md) |
 | **Prod vs dev in Grafana** | [Mental model](../docs/monitoring-integration.md#mental-model-prod-vs-dev-in-grafana) |
 
 ## Layout
