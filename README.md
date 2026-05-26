@@ -24,7 +24,7 @@ Persistent data (WordPress files, database) is protected by scheduled logical ba
 
 ---
 
-## Architecture diagrams (mandatory)
+## Architecture diagrams
 
 Full narrative and Mermaid sources: **[docs/architecture.md](docs/architecture.md)**.
 
