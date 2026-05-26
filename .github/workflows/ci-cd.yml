@@ -10,6 +10,7 @@
 # Optional variable: REGISTRY_SERVER (defaults to ghcr.io).
 #
 # Path filter: docs-only pushes (*.md, docs/**) do not start this workflow.
+# Image build/push/deploy run only when app/** or db/** change (not for k8s/monitoring-only commits).
 # Manual deploy: workflow_dispatch on deploy-dev.yml / deploy-prod.yml, or change a listed path.
 
 name: CI/CD
@@ -47,6 +48,24 @@ env:
   MARIADB_BUILD_CONTEXT: db
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.filter.outputs.images }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Paths that require image build and registry push
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            images:
+              - 'app/**'
+              - 'db/**'
+
   test:
     name: Install dependencies and run tests
     runs-on: ubuntu-latest
@@ -143,7 +162,8 @@ jobs:
 
   build-scan-push:
     name: Build image, scan, and push to registry
-    needs: [test, trivy-iac]
+    needs: [changes, test, trivy-iac]
+    if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -297,7 +317,8 @@ jobs:
 
   deploy-dev:
     name: Deploy to dev (Argo CD)
-    needs: build-scan-push
+    needs: [changes, build-scan-push]
+    if: needs.changes.outputs.images == 'true'
     runs-on: self-hosted
     env:
       IMAGE_REPOSITORY: ${{ needs.build-scan-push.outputs.wordpress_image_repository }}
@@ -450,8 +471,8 @@ jobs:
 
   deploy-prod:
     name: Deploy to prod (Argo CD, manual approval)
-    needs: [build-scan-push, deploy-dev, integration-test-dev]
-    if: github.ref == 'refs/heads/main'
+    needs: [changes, build-scan-push, deploy-dev, integration-test-dev]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.images == 'true'
     runs-on: self-hosted
     environment: production
     env:
