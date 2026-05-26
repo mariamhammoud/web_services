@@ -25,24 +25,43 @@ spec:
         fsGroup: 65534
         runAsUser: 65534
         runAsNonRoot: true
+      initContainers:
+        # Alertmanager does not support --config.expand-env; render ${SMTP_*} from Secret.
+        - name: render-alertmanager-config
+          image: alpine:3.20
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              apk add --no-cache gettext >/dev/null
+              export SMTP_SMARTHOST SMTP_FROM SMTP_AUTH_USERNAME SMTP_AUTH_PASSWORD ALERT_EMAIL_TO
+              envsubst < /config-template/alertmanager.yml > /config-rendered/alertmanager.yml
+              chown 65534:65534 /config-rendered/alertmanager.yml
+          envFrom:
+            - secretRef:
+                name: alertmanager-smtp
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: config-template
+              mountPath: /config-template
+              readOnly: true
+            - name: config-rendered
+              mountPath: /config-rendered
       containers:
         - name: alertmanager
           image: prom/alertmanager:v0.28.1
           args:
             - --config.file=/etc/alertmanager/alertmanager.yml
             - --storage.path=/alertmanager
-            - --config.expand-env=true
           ports:
             - name: http
               containerPort: 9093
-          envFrom:
-            - secretRef:
-                name: alertmanager-smtp
-                optional: false
           volumeMounts:
-            - name: config
-              mountPath: /etc/alertmanager/alertmanager.yml
-              subPath: alertmanager.yml
+            - name: config-rendered
+              mountPath: /etc/alertmanager
               readOnly: true
           resources:
             requests:
@@ -64,6 +83,8 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 20
       volumes:
-        - name: config
+        - name: config-template
           configMap:
             name: alertmanager-config
+        - name: config-rendered
+          emptyDir: {}

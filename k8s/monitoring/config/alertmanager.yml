@@ -25,6 +25,6 @@ receivers:
 inhibit_rules:
   # If the blackbox exporter is down, WordPress probe failures are a symptom, not the root cause.
   - source_matchers:
-      - alertname = BlackboxExporterDown
+      - alertname="BlackboxExporterDown"
     target_matchers:
-      - alertname = WordPressSiteDown
+      - alertname="WordPressSiteDown"

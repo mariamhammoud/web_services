@@ -55,7 +55,18 @@ kubectl -n monitoring rollout status deployment/alertmanager
 kubectl -n monitoring rollout status deployment/prometheus
 ```
 
-### 3. Verify
+### 3. Apply deployment fix (if Alertmanager CrashLoopBackOff)
+
+Alertmanager **does not** support Prometheus’s `--config.expand-env` flag. The deployment uses an **init container** to render `alertmanager.yml` from the Secret. After `git pull origin dev`:
+
+```bash
+kubectl apply -k k8s/monitoring
+kubectl -n monitoring rollout restart deployment/alertmanager
+```
+
+If the pod still crashes, check the init container: `kubectl -n monitoring logs deploy/alertmanager -c render-alertmanager-config`.
+
+### 4. Verify
 
 ```bash
 # Rules loaded
@@ -71,6 +82,19 @@ kubectl -n monitoring get pods -l app.kubernetes.io/name=alertmanager
 Open Prometheus → **Alerts** — rules should be green (inactive) when healthy.
 
 **Test email (optional):** in Alertmanager UI → **Silences** / send a test alert, or temporarily set a rule `for: 0s` in a branch (revert after).
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---------|--------|-----|
+| `CrashLoopBackOff`, exits immediately | Unknown flag `--config.expand-env` on Alertmanager | `git pull` and re-apply `k8s/monitoring` (init container render) |
+| `localhost:8080` connection refused | `kubectl` on **k8s-worker-monitoring** | Run `kubectl` on **k8s-master** or **k8s-worker-cicd** with `KUBECONFIG` set |
+| Init container `render-alertmanager-config` failed | Secret missing or wrong key names | Keys must match example: `SMTP_SMARTHOST`, `SMTP_FROM`, … |
+
+```bash
+kubectl -n monitoring logs deploy/alertmanager -c render-alertmanager-config
+kubectl -n monitoring logs deploy/alertmanager -c alertmanager --tail=30
+```
 
 ## Change alerts or routing
 
