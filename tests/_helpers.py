@@ -32,10 +32,6 @@ YAML_SKIP_EXACT = frozenset(
 # Placeholder workflow copies; may be intentionally empty until wired up.
 YAML_ALLOW_EMPTY = frozenset(
     {
-        "cicd/github-actions/build.yml",
-        "cicd/github-actions/test.yml",
-        "cicd/github-actions/deploy-dev.yml",
-        "cicd/github-actions/deploy-prod.yml",
         "k8s/monitoring/examples/grafana-dev-user.secret.example.yaml",
         "k8s/monitoring/examples/grafana-admin.secret.example.yaml",
         "k8s/monitoring/examples/alertmanager-smtp.secret.example.yaml",

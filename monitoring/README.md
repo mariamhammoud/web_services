@@ -9,14 +9,7 @@ Shared monitoring assets for the **k3s** stack. Prometheus and Grafana run **in-
 | **Email alerting** | [docs/alerting.md](../docs/alerting.md) |
 | **Prod vs dev in Grafana** | [Mental model](../docs/monitoring-integration.md#mental-model-prod-vs-dev-in-grafana) |
 
-## Layout
-
-| Path | Purpose |
-|------|---------|
-| `prometheus/prometheus-k8s.yml` | Reference copy of in-cluster scrape config (canonical: `k8s/monitoring/config/prometheus.yml`) |
-| `grafana/provisioning/` | Reference Grafana provisioning (canonical: `k8s/monitoring/config/`) |
-
-Edit **`k8s/monitoring/config/`** for live changes, then `kubectl apply -k k8s/monitoring` (or sync the Argo CD `monitoring` application).
+All Prometheus, Grafana, and Alertmanager config lives under **`k8s/monitoring/config/`**. Edit there, then `kubectl apply -k k8s/monitoring` (or sync the Argo CD `monitoring` application).
 
 ## Quick start
 

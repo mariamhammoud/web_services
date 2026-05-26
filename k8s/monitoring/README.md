@@ -2,7 +2,7 @@
 
 In-cluster **Prometheus** + **Grafana** for the k3s cluster. Workloads run on **`k8s-worker-monitoring`** (`role=monitoring`). **hostPort** `3000` / `9090` keeps existing Proxmox DNAT (`13000` → Grafana) and LAN Prometheus access on **`192.168.100.30`**.
 
-Config: `k8s/monitoring/config/` (reference copy: `monitoring/prometheus/prometheus-k8s.yml`).
+Config: `k8s/monitoring/config/`.
 
 ## Prerequisites
 
