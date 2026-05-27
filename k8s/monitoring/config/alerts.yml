@@ -1,0 +1,78 @@
+# Prometheus alerting rules (mounted into the Prometheus pod).
+# Fired alerts are sent to Alertmanager (email). See docs/alerting.md.
+
+groups:
+  - name: wordpress
+    rules:
+      - alert: WordPressSiteDown
+        expr: probe_success{job="blackbox-wordpress"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "WordPress HTTPS probe failed"
+          description: "{{ $labels.instance }} has been unreachable for at least 2 minutes."
+
+      - alert: WordPressProbeSlow
+        expr: probe_duration_seconds{job="blackbox-wordpress"} > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "WordPress HTTPS probe slow"
+          description: "{{ $labels.instance }} probe duration is {{ $value | humanizeDuration }} (threshold 5s)."
+
+  - name: monitoring
+    rules:
+      - alert: BlackboxExporterDown
+        expr: up{job="blackbox-exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "blackbox-exporter is down"
+          description: "HTTPS uptime probes cannot run until blackbox-exporter is healthy."
+
+      - alert: PrometheusTargetDown
+        expr: up{job=~"kube-state-metrics|blackbox-exporter|alertmanager"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus scrape target down"
+          description: "Target {{ $labels.job }} ({{ $labels.instance }}) has been down for 5 minutes."
+
+  - name: kubernetes
+    rules:
+      - alert: KubePodCrashLooping
+        expr: |
+          max by (namespace, pod) (
+            kube_pod_container_status_waiting_reason{namespace=~"prod|dev", reason="CrashLoopBackOff"}
+          ) == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pod crash looping"
+          description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is in CrashLoopBackOff."
+
+      - alert: KubePodHighRestartRate
+        expr: |
+          increase(kube_pod_container_status_restarts_total{namespace=~"prod|dev"}[1h]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod restarting frequently"
+          description: "Container in {{ $labels.namespace }}/{{ $labels.pod }} restarted more than 5 times in the last hour."
+
+      - alert: KubeDeploymentReplicasMismatch
+        expr: |
+          kube_deployment_spec_replicas{namespace=~"prod|dev"}
+            != kube_deployment_status_replicas_available{namespace=~"prod|dev"}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deployment replicas mismatch"
+          description: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has had unavailable replicas for 15 minutes."

@@ -22,6 +22,12 @@ echo "==> blackbox-exporter"
 kubectl get deploy,svc -n monitoring -l app.kubernetes.io/name=blackbox-exporter 2>/dev/null || true
 
 echo ""
+echo "==> alertmanager (email alerts; needs Secret alertmanager-smtp)"
+kubectl get deploy,svc -n monitoring -l app.kubernetes.io/name=alertmanager 2>/dev/null || true
+kubectl get secret -n monitoring alertmanager-smtp 2>/dev/null || \
+  echo "    WARN: Secret alertmanager-smtp missing — cp k8s/monitoring/examples/alertmanager-smtp.secret.example.yaml"
+
+echo ""
 echo "==> node-exporter on terraform-runner (192.168.100.40:9100)"
 if command -v curl >/dev/null 2>&1; then
   if curl -sf --max-time 3 http://192.168.100.40:9100/metrics >/dev/null 2>&1; then
@@ -35,4 +41,5 @@ fi
 
 echo ""
 echo "==> Open in browser: http://192.168.100.30:9090/targets"
-echo "    Expect UP: node-exporter-external, blackbox-wordpress, ingress-nginx, kubernetes-services (Argo)"
+echo "    Expect UP: node-exporter-external, blackbox-wordpress, blackbox-exporter, alertmanager, ingress-nginx, kubernetes-services (Argo)"
+echo "    Alerts: docs/alerting.md — Prometheus → http://192.168.100.30:9090/alerts , Alertmanager → :9093"

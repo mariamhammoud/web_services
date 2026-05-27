@@ -1,4 +1,6 @@
 wordpress-nginx-dev.tar
+kubeconform.tar.gz
+*.tar.gz
 
 # Local secrets (never commit)
 helm/wordpress/values-dev.secrets.yaml
@@ -6,6 +8,7 @@ helm/wordpress/values-prod.secrets.yaml
 .env
 .env.local
 k8s/monitoring/grafana-admin.secret.yaml
+k8s/monitoring/alertmanager-smtp.secret.yaml
 
 # Terraform (secrets + state — see terraform/.gitignore)
 terraform/.terraform/

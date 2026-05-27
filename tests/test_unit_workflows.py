@@ -14,15 +14,6 @@ WORKFLOW_FILES = (
     ".github/workflows/deploy-prod.yml",
 )
 
-CICD_FILES = (
-    "cicd/github-actions/test.yml",
-    "cicd/github-actions/build.yml",
-    "cicd/github-actions/deploy-dev.yml",
-    "cicd/github-actions/deploy-prod.yml",
-    "cicd/jenkins/Jenkinsfile",
-)
-
-
 @pytest.mark.parametrize("relative_path", WORKFLOW_FILES)
 def test_github_workflow_files_exist_and_define_jobs(repo_root, relative_path):
     path = repo_root / relative_path
@@ -40,8 +31,3 @@ def test_ci_workflow_runs_repo_tests(repo_root):
     assert lint_job is not None
     steps_text = str(lint_job.get("steps", []))
     assert "ci-test.sh" in steps_text or "pytest" in steps_text
-
-
-@pytest.mark.parametrize("relative_path", CICD_FILES)
-def test_cicd_reference_files_exist(repo_root, relative_path):
-    assert (repo_root / relative_path).is_file()

@@ -2,7 +2,7 @@
 
 In-cluster **Prometheus** + **Grafana** for the k3s cluster. Workloads run on **`k8s-worker-monitoring`** (`role=monitoring`). **hostPort** `3000` / `9090` keeps existing Proxmox DNAT (`13000` → Grafana) and LAN Prometheus access on **`192.168.100.30`**.
 
-Config: `k8s/monitoring/config/` (reference copy: `monitoring/prometheus/prometheus-k8s.yml`).
+Config: `k8s/monitoring/config/`.
 
 ## Prerequisites
 
@@ -60,6 +60,11 @@ cp k8s/monitoring/examples/grafana-admin.secret.example.yaml /tmp/grafana-admin.
 kubectl apply -f /tmp/grafana-admin.secret.yaml
 rm /tmp/grafana-admin.secret.yaml
 
+cp k8s/monitoring/examples/alertmanager-smtp.secret.example.yaml /tmp/alertmanager-smtp.secret.yaml
+# edit SMTP_* and ALERT_EMAIL_TO, then:
+kubectl apply -f /tmp/alertmanager-smtp.secret.yaml
+rm /tmp/alertmanager-smtp.secret.yaml
+
 kubectl apply -k k8s/monitoring
 kubectl -n monitoring get pods -o wide
 kubectl -n monitoring get svc
@@ -85,8 +90,13 @@ kubectl -n monitoring delete configmap grafana-dashboard-files --ignore-not-foun
 | `node-exporter-external` | **terraform-runner** `192.168.100.40` (host `prometheus-node-exporter`) |
 | `kubernetes-pods` | Pods with `prometheus.io/scrape: "true"` |
 | `kubernetes-services` | Services with `prometheus.io/scrape: "true"` |
+| `blackbox-exporter` | Exporter health |
+| `alertmanager` | Alertmanager health |
+| `blackbox-wordpress` | HTTPS uptime for prod + dev WordPress URLs |
 
-Reload after editing `prometheus-k8s.yml`:
+**Email alerts:** Prometheus rules + Alertmanager — see [docs/alerting.md](../../docs/alerting.md). Requires Secret `alertmanager-smtp` before Alertmanager can start.
+
+Reload after editing `config/prometheus.yml` or `config/alerts.yml`:
 
 ```bash
 kubectl -n monitoring rollout restart deployment/prometheus
@@ -203,7 +213,7 @@ Grafana import: **13626** (blackbox), **9614** (ingress), **19993** (Argo).
 kubectl apply -f k8s/argocd/applications/monitoring.yaml
 ```
 
-Create `grafana-admin` Secret out-of-band; do not commit real passwords.
+Create `grafana-admin` and `alertmanager-smtp` Secrets out-of-band; do not commit real passwords. Alerting guide: [docs/alerting.md](../../docs/alerting.md).
 
 ## Remove
 

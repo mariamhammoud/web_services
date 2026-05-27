@@ -71,17 +71,18 @@ flowchart TB
   Internet["Internet"]
   PubIP["Public IP 51.158.200.91\n(vmbr0)"]
   PVE["Proxmox host\nDNAT + MASQUERADE"]
-  LAN["Private LAN 192.168.100.0/24\n(vmbr1)"]
+  LAN["Private LAN (vmbr1)\n192.168.100.0/24"]
 
   Internet --> PubIP --> PVE --> LAN
 
   subgraph VMs["Proxmox VMs"]
-    M["k8s-master :100.10\nk3s server"]
-    W1["k8s-worker-mariadb :100.11"]
-    W2["k8s-worker-wordpress :100.12\nedge nginx"]
-    CICD["k8s-worker-cicd :100.20\nArgo CD + GHA runner"]
-    MON["k8s-worker-monitoring :100.30\nPrometheus + Grafana"]
-    TR["terraform-runner :100.40\nTerraform + backup target"]
+    direction LR
+    M["k8s-master\n192.168.100.10\nk3s server"]
+    W1["k8s-worker-mariadb\n192.168.100.11"]
+    W2["k8s-worker-wordpress\n192.168.100.12\nedge nginx"]
+    CICD["k8s-worker-cicd\n192.168.100.20\nArgo CD + GHA runner"]
+    MON["k8s-worker-monitoring\n192.168.100.30\nPrometheus + Grafana"]
+    TR["terraform-runner\n192.168.100.40\nTerraform + backup target"]
   end
 
   LAN --> VMs

@@ -24,18 +24,17 @@ YAML_SKIP_EXACT = frozenset(
         "k8s/monitoring/config/grafana-dashboards.yaml",
         "k8s/monitoring/config/grafana-datasources.yaml",
         "k8s/monitoring/config/prometheus.yml",
+        "k8s/monitoring/config/alerts.yml",
+        "k8s/monitoring/config/alertmanager.yml",
     }
 )
 
 # Placeholder workflow copies; may be intentionally empty until wired up.
 YAML_ALLOW_EMPTY = frozenset(
     {
-        "cicd/github-actions/build.yml",
-        "cicd/github-actions/test.yml",
-        "cicd/github-actions/deploy-dev.yml",
-        "cicd/github-actions/deploy-prod.yml",
         "k8s/monitoring/examples/grafana-dev-user.secret.example.yaml",
         "k8s/monitoring/examples/grafana-admin.secret.example.yaml",
+        "k8s/monitoring/examples/alertmanager-smtp.secret.example.yaml",
         "k8s/examples/wordpress-helm-credentials.secret.example.yaml",
         "security/dependabot.yml",
     }

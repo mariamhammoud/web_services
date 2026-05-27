@@ -6,6 +6,7 @@ import shutil
 import subprocess
 
 import pytest
+import yaml
 
 from tests._helpers import parse_yaml_documents
 
@@ -64,6 +65,24 @@ def test_wordpress_argocd_applications_reference_helm_chart(repo_root, git_files
         app = docs[0]
         assert app["kind"] == "Application"
         assert app["spec"]["source"]["path"] == "helm/wordpress"
+
+
+def test_prometheus_config_wires_alertmanager_and_rules(repo_root):
+    text = (repo_root / "k8s/monitoring/config/prometheus.yml").read_text(encoding="utf-8")
+    assert "rule_files:" in text
+    assert "alertmanagers:" in text
+    assert "alertmanager.monitoring.svc:9093" in text
+
+
+def test_prometheus_alert_rules_are_valid_yaml(repo_root):
+    path = repo_root / "k8s/monitoring/config/alerts.yml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(data, dict)
+    groups = data.get("groups")
+    assert isinstance(groups, list) and groups
+    for group in groups:
+        assert group.get("name")
+        assert isinstance(group.get("rules"), list) and group["rules"]
 
 
 def test_monitoring_dashboard_json_files_are_valid(repo_root, git_files):

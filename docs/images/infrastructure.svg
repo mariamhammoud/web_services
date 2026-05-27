@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" font-family="system-ui,Segoe UI,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" font-family="system-ui,Segoe UI,sans-serif">
   <defs>
     <style>
       .title { font-size: 18px; font-weight: 700; fill: #111; }
-      .label { font-size: 12px; fill: #222; }
+      .label { font-size: 11px; fill: #222; }
       .small { font-size: 10px; fill: #555; }
       .box { fill: #f8fafc; stroke: #334155; stroke-width: 1.5; rx: 6; }
       .host { fill: #ede9fe; stroke: #7c3aed; }
@@ -10,7 +10,7 @@
     </style>
     <marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/></marker>
   </defs>
-  <text x="450" y="26" text-anchor="middle" class="title">Infrastructure  Proxmox &amp; network</text>
+  <text x="450" y="26" text-anchor="middle" class="title">Infrastructure — Proxmox &amp; network</text>
 
   <rect x="360" y="45" width="180" height="50" class="box"/>
   <text x="450" y="70" text-anchor="middle" class="label">Internet</text>
@@ -22,32 +22,37 @@
   <text x="450" y="145" text-anchor="middle" class="label">Proxmox hypervisor</text>
   <text x="450" y="162" text-anchor="middle" class="small">DNAT · MASQUERADE · vmbr0 / vmbr1</text>
 
-  <rect x="60" y="200" width="780" height="250" class="lan"/>
-  <text x="450" y="225" text-anchor="middle" class="label">LAN 192.168.100.0/24 (vmbr1)</text>
+  <rect x="30" y="200" width="840" height="260" class="lan"/>
+  <text x="450" y="225" text-anchor="middle" class="label">Private LAN (vmbr1) — 192.168.100.0/24</text>
 
-  <rect x="90" y="245" width="130" height="70" class="box"/>
-  <text x="155" y="272" text-anchor="middle" class="label">k8s-master</text>
-  <text x="155" y="288" text-anchor="middle" class="small">.10  k3s server</text>
+  <rect x="50" y="245" width="150" height="78" class="box"/>
+  <text x="125" y="268" text-anchor="middle" class="label">k8s-master</text>
+  <text x="125" y="284" text-anchor="middle" class="small">192.168.100.10</text>
+  <text x="125" y="300" text-anchor="middle" class="small">k3s server</text>
 
-  <rect x="240" y="245" width="130" height="70" class="box"/>
-  <text x="305" y="272" text-anchor="middle" class="label">worker-mariadb</text>
-  <text x="305" y="288" text-anchor="middle" class="small">.11</text>
+  <rect x="210" y="245" width="150" height="78" class="box"/>
+  <text x="285" y="268" text-anchor="middle" class="label">k8s-worker-mariadb</text>
+  <text x="285" y="288" text-anchor="middle" class="small">192.168.100.11</text>
 
-  <rect x="390" y="245" width="130" height="70" class="box"/>
-  <text x="455" y="272" text-anchor="middle" class="label">worker-wordpress</text>
-  <text x="455" y="288" text-anchor="middle" class="small">.12  edge nginx</text>
+  <rect x="370" y="245" width="150" height="78" class="box"/>
+  <text x="445" y="268" text-anchor="middle" class="label">k8s-worker-wordpress</text>
+  <text x="445" y="284" text-anchor="middle" class="small">192.168.100.12</text>
+  <text x="445" y="300" text-anchor="middle" class="small">edge nginx</text>
 
-  <rect x="540" y="245" width="130" height="70" class="box"/>
-  <text x="605" y="272" text-anchor="middle" class="label">worker-cicd</text>
-  <text x="605" y="288" text-anchor="middle" class="small">.20  Argo + runner</text>
+  <rect x="530" y="245" width="150" height="78" class="box"/>
+  <text x="605" y="268" text-anchor="middle" class="label">k8s-worker-cicd</text>
+  <text x="605" y="284" text-anchor="middle" class="small">192.168.100.20</text>
+  <text x="605" y="300" text-anchor="middle" class="small">Argo CD + runner</text>
 
-  <rect x="690" y="245" width="130" height="70" class="box"/>
-  <text x="755" y="272" text-anchor="middle" class="label">worker-monitoring</text>
-  <text x="755" y="288" text-anchor="middle" class="small">.30</text>
+  <rect x="690" y="245" width="150" height="78" class="box"/>
+  <text x="765" y="268" text-anchor="middle" class="label">k8s-worker-monitoring</text>
+  <text x="765" y="284" text-anchor="middle" class="small">192.168.100.30</text>
+  <text x="765" y="300" text-anchor="middle" class="small">Prometheus + Grafana</text>
 
-  <rect x="340" y="340" width="220" height="70" class="host"/>
-  <text x="450" y="368" text-anchor="middle" class="label">terraform-runner</text>
-  <text x="450" y="385" text-anchor="middle" class="small">.40  Terraform state · off-site backups</text>
+  <rect x="290" y="345" width="320" height="70" class="host"/>
+  <text x="450" y="372" text-anchor="middle" class="label">terraform-runner</text>
+  <text x="450" y="388" text-anchor="middle" class="small">192.168.100.40</text>
+  <text x="450" y="404" text-anchor="middle" class="small">Terraform state · off-site backups</text>
 
-  <text x="450" y="455" text-anchor="middle" class="small">IaC: terraform/ · Guest netplan: docs/setup.md</text>
+  <text x="450" y="475" text-anchor="middle" class="small">IaC: terraform/ · Guest netplan: docs/setup.md</text>
 </svg>

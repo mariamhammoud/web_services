@@ -1,6 +1,6 @@
 # Integrating monitoring with the project
 
-Prometheus and Grafana run **in-cluster** (`k8s/monitoring/`).
+Prometheus and Grafana run **in-cluster** (`k8s/monitoring/`). **Email alerts** use Prometheus rules + Alertmanager — see [alerting.md](alerting.md).
 
 ## Architecture
 
@@ -234,4 +234,4 @@ kubectl -n monitoring rollout restart deployment/prometheus
 kubectl -n monitoring logs -l app.kubernetes.io/name=blackbox-exporter -f
 ```
 
-Deploy guide: [k8s/monitoring/README.md](../k8s/monitoring/README.md).
+Deploy guide: [k8s/monitoring/README.md](../k8s/monitoring/README.md). Alerting: [alerting.md](alerting.md).
