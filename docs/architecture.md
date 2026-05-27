@@ -59,7 +59,7 @@ flowchart TB
 | Argo CD Applications | `k8s/argocd/applications/` | Sync chart to `dev` / `prod` namespaces |
 
 <p align="center">
-  <img src="images/application-components.png" width="100%" alt="Application components diagram" />
+  <img src="images/application-components.png" width="920" alt="Application components diagram" />
 </p>
 
 [Open PNG](images/application-components.png) · [Edit SVG source](images/application-components.svg)
