@@ -11,14 +11,14 @@
     </style>
     <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/></marker>
   </defs>
-  <text x="470" y="26" text-anchor="middle" class="title">CI/CD pipeline  GitHub Actions + Argo CD</text>
+  <text x="470" y="26" text-anchor="middle" class="title">CI/CD pipeline - GitHub Actions + Argo CD</text>
 
   <rect x="40" y="55" width="120" height="45" class="run"/>
   <text x="100" y="82" text-anchor="middle" class="label">Git push</text>
 
   <rect x="190" y="45" width="500" height="65" class="ci"/>
   <text x="440" y="72" text-anchor="middle" class="label">GitHub Actions (CI)</text>
-  <text x="440" y="92" text-anchor="middle" class="small">test · Trivy IaC/images · build · push GHCR · apply secrets</text>
+  <text x="440" y="92" text-anchor="middle" class="small">test - Trivy IaC/images - build - push GHCR - apply secrets</text>
 
   <line x1="160" y1="77" x2="190" y2="77" stroke="#64748b" marker-end="url(#arr)"/>
 
@@ -35,9 +35,9 @@
 
   <rect x="40" y="150" width="400" height="100" class="ci" fill="#fffbeb"/>
   <text x="240" y="175" text-anchor="middle" class="label">dev branch</text>
-  <text x="240" y="195" text-anchor="middle" class="small">deploy-dev ’ wordpress-dev</text>
+  <text x="240" y="195" text-anchor="middle" class="small">deploy-dev ' wordpress-dev</text>
   <text x="240" y="212" text-anchor="middle" class="small">integration-test-dev (HTTP, TLS, E2E)</text>
-  <text x="240" y="232" text-anchor="middle" class="small">stops  no prod deploy</text>
+  <text x="240" y="232" text-anchor="middle" class="small">stops - no prod deploy</text>
 
   <rect x="480" y="150" width="420" height="100" class="ci" fill="#fffbeb"/>
   <text x="690" y="175" text-anchor="middle" class="label">main branch</text>
@@ -52,5 +52,5 @@
   <text x="140" y="325" text-anchor="middle" class="label">Self-hosted runner</text>
   <text x="140" y="342" text-anchor="middle" class="small">k8s-worker-cicd (.20)</text>
 
-  <text x="470" y="395" text-anchor="middle" class="small">Workflow: .github/workflows/ci-cd.yml · GitOps: helm/wordpress · No helm upgrade in deploy jobs</text>
+  <text x="470" y="395" text-anchor="middle" class="small">Workflow: .github/workflows/ci-cd.yml - GitOps: helm/wordpress - No helm upgrade in deploy jobs</text>
 </svg>

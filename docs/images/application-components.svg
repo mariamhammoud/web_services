@@ -60,5 +60,5 @@
   <text x="460" y="395" text-anchor="middle" class="small">reconcile</text>
 
   <rect x="300" y="470" width="320" height="40" class="box"/>
-  <text x="460" y="495" text-anchor="middle" class="small">Images: app/docker (WordPress) · db/ (MariaDB) · GHCR</text>
+  <text x="460" y="495" text-anchor="middle" class="small">Images: app/docker (WordPress) - db/ (MariaDB) - GHCR</text>
 </svg>

@@ -12,8 +12,8 @@
   <text x="460" y="26" text-anchor="middle" class="title">Kubernetes (k3s) architecture</text>
 
   <rect x="320" y="50" width="280" height="70" class="cp"/>
-  <text x="460" y="82" text-anchor="middle" class="label">k8s-master  control plane</text>
-  <text x="460" y="100" text-anchor="middle" class="small">API :6443 · etcd (embedded) · scheduler</text>
+  <text x="460" y="82" text-anchor="middle" class="label">k8s-master - control plane</text>
+  <text x="460" y="100" text-anchor="middle" class="small">API :6443 - etcd (embedded) - scheduler</text>
 
   <rect x="40" y="150" width="180" height="55" class="worker"/>
   <text x="130" y="175" text-anchor="middle" class="label">k8s-worker-mariadb</text>
@@ -48,13 +48,13 @@
 
   <rect x="630" y="280" width="200" height="60" class="worker" fill="#ecfdf5"/>
   <text x="730" y="305" text-anchor="middle" class="label">monitoring</text>
-  <text x="730" y="322" text-anchor="middle" class="small">Prometheus · Grafana</text>
+  <text x="730" y="322" text-anchor="middle" class="small">Prometheus - Grafana</text>
 
   <rect x="90" y="360" width="150" height="50" class="worker"/>
   <text x="165" y="388" text-anchor="middle" class="label">cert-manager</text>
 
   <rect x="270" y="360" width="560" height="50" class="worker"/>
-  <text x="550" y="385" text-anchor="middle" class="label">Storage: local-path (RWO PVCs) · Ingress: nginx</text>
+  <text x="550" y="385" text-anchor="middle" class="label">Storage: local-path (RWO PVCs) - Ingress: nginx</text>
 
-  <text x="460" y="478" text-anchor="middle" class="small">Public: dev.wp.cloud-ip.cc · wp.cloud-ip.cc · argocd.wp.cloud-ip.cc · grafana.wp.cloud-ip.cc</text>
+  <text x="460" y="478" text-anchor="middle" class="small">Public: dev.wp.cloud-ip.cc - wp.cloud-ip.cc - argocd.wp.cloud-ip.cc - grafana.wp.cloud-ip.cc</text>
 </svg>
