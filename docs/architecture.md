@@ -58,7 +58,11 @@ flowchart TB
 | Secrets | K8s `Secret` objects | Credentials from GitHub Actions (not in Git) |
 | Argo CD Applications | `k8s/argocd/applications/` | Sync chart to `dev` / `prod` namespaces |
 
-Static diagram: [images/application-components.svg](images/application-components.svg)
+<p align="center">
+  <img src="images/application-components.svg" width="100%" alt="Application components diagram" />
+</p>
+
+[Open SVG](images/application-components.svg)
 
 ---
 
