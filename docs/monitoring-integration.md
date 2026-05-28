@@ -95,19 +95,21 @@ This project does **not** run two Grafana instances or two Prometheus servers fo
 ### What you have (one stack)
 
 ```text
-                    ┌─────────────────────────────────────┐
-                    │  One Grafana (grafana.wp.cloud-ip.cc) │
-                    │  One Prometheus datasource            │
-                    └─────────────────────────────────────┘
-                           │                    │
-              ┌────────────┴───────┐   ┌────────┴────────────┐
-              │ Folder: Production │   │ Folder: Development │
-              │ default: prod    │   │ default: dev        │
-              └────────────┬───────┘   └────────┬────────────┘
-                           │                    │
-              PromQL: namespace=prod   PromQL: namespace=dev
-              blackbox: wp.cloud-ip.cc blackbox: dev.wp…
-              (variables can switch)   (variables can switch)
+              ┌────────────────────────────────────────┐
+              │  One Grafana (grafana.wp.cloud-ip.cc)  │
+              │  One Prometheus datasource               │
+              └─────────────────┬──────────────────────┘
+                                │
+           ┌────────────────────┴────────────────────┐
+           │                                         │
+┌──────────┴──────────┐                 ┌────────────┴────────────┐
+│ Folder: Production  │                 │ Folder: Development     │
+│ default: prod       │                 │ default: dev            │
+└──────────┬──────────┘                 └────────────┬────────────┘
+           │                                         │
+PromQL: namespace=prod                    PromQL: namespace=dev
+blackbox: wp.cloud-ip.cc                  blackbox: dev.wp.cloud-ip.cc
+(variables can switch)                    (variables can switch)
 ```
 
 | Layer | How prod vs dev are separated |
