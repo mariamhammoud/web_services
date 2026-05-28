@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Render docs/images/application-components.png (+ SVG wrapper)."""
+"""Render docs/images/application-components.png."""
 from __future__ import annotations
 
-import base64
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUT_PNG = REPO_ROOT / "docs/images/application-components.png"
-OUT_SVG = REPO_ROOT / "docs/images/application-components.svg"
 
 MARGIN = 36
 PAD_X = 28
@@ -162,26 +160,11 @@ def render() -> tuple[int, int]:
     return w, h, img
 
 
-def write_svg(width: int, height: int, png_bytes: bytes) -> None:
-    data_uri = "data:image/png;base64," + base64.standard_b64encode(png_bytes).decode("ascii")
-    OUT_SVG.write_text(
-        f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '''
-        f'''viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" '''
-        f'''aria-label="Application components">\n'''
-        f'''  <title>Application components</title>\n'''
-        f'''  <image xlink:href="{data_uri}" href="{data_uri}" '''
-        f'''x="0" y="0" width="{width}" height="{height}"/>\n'''
-        f'''</svg>\n''',
-        encoding="utf-8",
-    )
-
-
 def main() -> None:
     w, h, img = render()
     OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT_PNG, "PNG", optimize=True)
-    write_svg(w, h, OUT_PNG.read_bytes())
-    print(f"wrote {OUT_PNG} ({w}x{h}) and {OUT_SVG}")
+    print(f"wrote {OUT_PNG} ({w}x{h})")
 
 
 if __name__ == "__main__":
