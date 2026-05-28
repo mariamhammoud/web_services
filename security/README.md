@@ -47,4 +47,4 @@ Same thresholds as CI where `exit-code: "1"` is set in workflows.
 - Monitoring: Prometheus **not** exposed on public DNAT by default ([docs/proxmox-nat.md](../docs/proxmox-nat.md)).
 - Backups: off-site rsync to terraform-runner; SSH setup via `scripts/backup-setup-offsite.sh`.
 
-Full checklist in [README.md § Security considerations](../README.md#security-considerations).
+Full overview and checklist: [docs/security.md](../docs/security.md).

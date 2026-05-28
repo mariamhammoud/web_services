@@ -15,6 +15,7 @@ This repository deploys WordPress with Helm. The `k8s/` directory only contains 
 | **CI/CD pipeline** (GitHub Actions → Argo CD → K8s) | [docs/cicd-pipeline.md](docs/cicd-pipeline.md) |
 | **Disaster recovery** (backups, rollback, IaC rebuild) | [docs/disaster-recovery.md](docs/disaster-recovery.md) |
 | **Secrets management** (GitHub → CI → K8s → pods) | [docs/secrets-management.md](docs/secrets-management.md) |
+| **Security** (CI scans, network edge, operations) | [docs/security.md](docs/security.md) |
 | Self-hosted GitHub Actions runner | [docs/github-self-hosted-runner.md](docs/github-self-hosted-runner.md) |
 | Monitoring (Prometheus + Grafana) | [docs/monitoring-integration.md](docs/monitoring-integration.md), [k8s/monitoring/README.md](k8s/monitoring/README.md) |
 | **Email alerting** (Prometheus + Alertmanager) | [docs/alerting.md](docs/alerting.md) |

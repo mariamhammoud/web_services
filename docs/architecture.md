@@ -221,6 +221,7 @@ flowchart TB
 | Per-directory guides | [app/README.md](../app/README.md), [db/README.md](../db/README.md), [cicd/README.md](../cicd/README.md), [infra/README.md](../infra/README.md), [security/README.md](../security/README.md) |
 | CI/CD branch flow | [cicd-pipeline.md](cicd-pipeline.md) |
 | Secrets flow | [secrets-management.md](secrets-management.md) |
+| Security overview | [security.md](security.md) |
 | Monitoring scrape model | [monitoring-integration.md](monitoring-integration.md) |
 | Disaster recovery | [disaster-recovery.md](disaster-recovery.md) |
 | Cluster operations | [cluster-health.md](cluster-health.md) |
