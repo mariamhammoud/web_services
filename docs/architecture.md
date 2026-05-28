@@ -62,7 +62,7 @@ flowchart TB
   <img src="images/application-components.png" width="920" alt="Application components diagram" />
 </p>
 
-[Open PNG](images/application-components.png) · [Edit SVG source](images/application-components.svg)
+[Open PNG](images/application-components.png) · [Open SVG](images/application-components.svg) · Regenerate: `python3 scripts/render-application-components-diagram.py`
 
 ---
 

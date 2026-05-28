@@ -2,6 +2,7 @@
 """Render docs/images/application-components.png (+ SVG wrapper)."""
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -161,13 +162,14 @@ def render() -> tuple[int, int]:
     return w, h, img
 
 
-def write_svg(width: int, height: int) -> None:
+def write_svg(width: int, height: int, png_bytes: bytes) -> None:
+    data_uri = "data:image/png;base64," + base64.standard_b64encode(png_bytes).decode("ascii")
     OUT_SVG.write_text(
         f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '''
         f'''viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" '''
         f'''aria-label="Application components">\n'''
         f'''  <title>Application components</title>\n'''
-        f'''  <image xlink:href="application-components.png" href="application-components.png" '''
+        f'''  <image xlink:href="{data_uri}" href="{data_uri}" '''
         f'''x="0" y="0" width="{width}" height="{height}"/>\n'''
         f'''</svg>\n''',
         encoding="utf-8",
@@ -178,8 +180,8 @@ def main() -> None:
     w, h, img = render()
     OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT_PNG, "PNG", optimize=True)
-    write_svg(w, h)
-    print(f"wrote {OUT_PNG} ({w}x{h})")
+    write_svg(w, h, OUT_PNG.read_bytes())
+    print(f"wrote {OUT_PNG} ({w}x{h}) and {OUT_SVG}")
 
 
 if __name__ == "__main__":
