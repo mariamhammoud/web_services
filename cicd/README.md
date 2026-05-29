@@ -14,7 +14,7 @@ This `cicd/` folder keeps **reference paths** expected by the repository layout 
 | [`deploy-prod.yml`](../.github/workflows/deploy-prod.yml) | `workflow_dispatch` | Re-run prod deploy (with environment gate) |
 | [`dependency-review.yml`](../.github/workflows/dependency-review.yml) | PRs | GitHub dependency review |
 
-Full narrative: **[docs/cicd-pipeline.md](../docs/cicd-pipeline.md)** · Diagram: **[docs/images/cicd-pipeline.svg](../docs/images/cicd-pipeline.svg)**
+Full narrative: **[docs/cicd-pipeline.md](../docs/cicd-pipeline.md)** · Diagram: **[docs/images/cicd-pipeline.png](../docs/images/cicd-pipeline.png)**
 
 ## GitOps (CD)
 

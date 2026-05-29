@@ -192,10 +192,10 @@ flowchart LR
 Details: [cicd-pipeline.md](cicd-pipeline.md).
 
 <p align="center">
-  <img src="images/cicd-pipeline.svg" width="920" alt="CI/CD pipeline diagram" />
+  <img src="images/cicd-pipeline.png" width="920" alt="CI/CD pipeline diagram" />
 </p>
 
-Static diagram: [images/cicd-pipeline.svg](images/cicd-pipeline.svg)
+Static diagram: [images/cicd-pipeline.png](images/cicd-pipeline.png) · Regenerate: `python3 scripts/render-cicd-pipeline-diagram.py`
 
 ---
 
