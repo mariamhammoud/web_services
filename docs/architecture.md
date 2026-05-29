@@ -103,7 +103,11 @@ flowchart TB
 
 Provisioning: [terraform.md](terraform.md), networking: [setup.md](setup.md), NAT: [proxmox-nat.md](proxmox-nat.md).
 
-Static diagram: [images/infrastructure.svg](images/infrastructure.svg)
+<p align="center">
+  <img src="images/infrastructure.png" width="920" alt="Infrastructure: Proxmox and network diagram" />
+</p>
+
+Static diagram: [images/infrastructure.png](images/infrastructure.png) · Regenerate: `python3 scripts/render-infrastructure-diagram.py`
 
 ---
 
