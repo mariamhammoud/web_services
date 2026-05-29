@@ -151,7 +151,13 @@ Public URLs (via Ingress / edge):
 | Argo CD | https://argocd.wp.cloud-ip.cc |
 | Grafana | https://grafana.wp.cloud-ip.cc |
 
-Cluster setup: [k8s/README.md](../k8s/README.md). Static diagram: [images/k8s-architecture.svg](images/k8s-architecture.svg)
+Cluster setup: [k8s/README.md](../k8s/README.md).
+
+<p align="center">
+  <img src="images/k8s-architecture.png" width="920" alt="Kubernetes (k3s) architecture diagram" />
+</p>
+
+Static diagram: [images/k8s-architecture.png](images/k8s-architecture.png) · Regenerate: `python3 scripts/render-k8s-architecture-diagram.py`
 
 ---
 
