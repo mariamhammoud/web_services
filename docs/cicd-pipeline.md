@@ -4,6 +4,10 @@ This document describes how code moves from a Git push to running WordPress and 
 
 Workflow definitions live under [`.github/workflows/`](../.github/workflows/) (primary: [`ci-cd.yml`](../.github/workflows/ci-cd.yml)). Reference layout and placeholders: [`cicd/README.md`](../cicd/README.md). Architecture diagram: [`images/cicd-pipeline.svg`](images/cicd-pipeline.svg) and [architecture.md](architecture.md#4-cicd-pipeline).
 
+<p align="center">
+  <img src="images/cicd-pipeline.svg" width="920" alt="CI/CD pipeline: GitHub Actions and Argo CD" />
+</p>
+
 **When it runs:** `ci-cd.yml` triggers on push to `dev` or `main` only when files under application, infrastructure, CI, or test paths change (not on documentation-only commits under `docs/**` or `*.md` alone). Manual redeploy: `workflow_dispatch` on [`deploy-dev.yml`](../.github/workflows/deploy-dev.yml) / [`deploy-prod.yml`](../.github/workflows/deploy-prod.yml).
 
 ## GitOps overview

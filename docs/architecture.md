@@ -189,7 +189,13 @@ flowchart LR
   Sync --> K8s["k3s cluster"]
 ```
 
-Details: [cicd-pipeline.md](cicd-pipeline.md). Static diagram: [images/cicd-pipeline.svg](images/cicd-pipeline.svg)
+Details: [cicd-pipeline.md](cicd-pipeline.md).
+
+<p align="center">
+  <img src="images/cicd-pipeline.svg" width="920" alt="CI/CD pipeline diagram" />
+</p>
+
+Static diagram: [images/cicd-pipeline.svg](images/cicd-pipeline.svg)
 
 ---
 
